@@ -17,10 +17,12 @@ module.exports = [
     ],
   },
   ...compat.extends('@react-native'),
+  { files: ['clover/*.cjs', 'arcade-tests/*.cjs'], languageOptions: { globals: { MouseEvent: 'readonly', WebGL2RenderingContext: 'readonly', configure: 'readonly', innerWidth: 'readonly', stats: 'readonly', step: 'readonly', village: 'readonly' } } },
+  { files: ['clover/*.js'], languageOptions: { globals: { ResizeObserver: 'readonly' } } },
   {
     // Node ESM tooling, not React Native. The RN preset's parser options do
     // not allow top-level import/await, which this script legitimately uses.
-    files: ['**/*.mjs'],
+    files: ['**/*.mjs', 'clover/*.cjs', 'arcade-tests/*.cjs'],
     languageOptions: {
       sourceType: 'module',
       ecmaVersion: 2022,

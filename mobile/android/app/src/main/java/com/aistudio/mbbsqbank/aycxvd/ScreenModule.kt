@@ -18,6 +18,13 @@ class ScreenModule(reactContext: ReactApplicationContext) :
 
   override fun getName(): String = NAME
 
+  override fun openArcade() {
+    UiThreadUtil.runOnUiThread {
+      val activity = getCurrentActivity() ?: return@runOnUiThread
+      activity.startActivity(android.content.Intent(activity, ArcadeActivity::class.java))
+    }
+  }
+
   override fun setLandscape(on: Boolean) {
     // requestedOrientation touches the window, so it belongs on the UI thread.
     UiThreadUtil.runOnUiThread {

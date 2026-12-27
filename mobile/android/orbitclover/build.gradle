@@ -1,0 +1,5 @@
+apply plugin: 'com.android.asset-pack'
+assetPack {
+    packName = 'orbitclover'
+    dynamicDelivery { deliveryType = 'on-demand' }
+}

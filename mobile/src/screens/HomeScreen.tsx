@@ -1,3 +1,4 @@
+import { launchArcade } from './arcade/launch';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, Image, Linking, Modal, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
 import { NeetPgDailyWidget } from '@/components/NeetPgDailyWidget';
@@ -57,6 +58,7 @@ import {
   Trophy,
   SlidersHorizontal,
   X,
+  Gamepad2,
 } from 'lucide-react-native';
 import { useTheme, withAlpha } from '@/theme';
 import { DEFAULT_GRADIENT, SUBJECT_GRADIENT, themedGradient } from '@/theme/subjectCards';
@@ -784,6 +786,15 @@ export default function HomeScreen({ initialEditing = false }: { initialEditing?
             ),
             subjects: (
               <>
+            {!editing && launchArcade && (
+              <Touchable
+                label="Play Games"
+                onPress={launchArcade}
+                style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, minHeight: 44, borderRadius: 22, backgroundColor: colors.primary }}>
+                <Gamepad2 size={19} color={colors.onAccent} />
+                <Text style={{ color: colors.onAccent, fontWeight: '700' }}>Play Games</Text>
+              </Touchable>
+            )}
             {/* Your Subjects */}
             <View style={styles.sectionHeader}>
               <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>

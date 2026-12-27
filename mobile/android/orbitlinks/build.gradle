@@ -1,0 +1,5 @@
+apply plugin: 'com.android.asset-pack'
+assetPack {
+    packName = 'orbitlinks'
+    dynamicDelivery { deliveryType = 'on-demand' }
+}
