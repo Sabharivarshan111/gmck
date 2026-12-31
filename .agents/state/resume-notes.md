@@ -2760,3 +2760,7 @@ or artificial counter. Owner clarified on 2027-01-01 that existing Premium check
 native conduct and support, and acceptance checks expanded. Pilot remains
 OFF, no video, no launch, no pricing or production data changes. See
 docs/ORBIT_STUDY_PILOT.md for Play declarations and operational gates.
+
+
+## 2027 Android home shortcuts
+Merged the Arcade and Study candidate layouts. Full-width WhatsApp, native Android Arcade and Study Room below. No game entry on web. The timer shortcut is preserved. A mocked bridge test verified routing and all nine library IDs. Physical device, Play Asset Delivery and game execution still need testing. No production rollout.

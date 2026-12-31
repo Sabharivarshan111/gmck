@@ -79,10 +79,13 @@ const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 try {
   await page.goto(origin+'/');
-  const homeStudy = page.getByLabel('Study with you',{exact:true});
+  const homeStudy = page.getByLabel('Study Room',{exact:true});
   await homeStudy.waitFor({timeout:60000});
   await page.getByLabel('Join our WhatsApp community',{exact:true}).waitFor();
-  await page.getByLabel('Open live study rooms',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('ORBIT Games',{exact:true}).count(), 0);
+  const wa = await page.getByLabel('Join our WhatsApp community',{exact:true}).boundingBox();
+  const study = await homeStudy.boundingBox();
+  assert(wa && study && wa.y + wa.height <= study.y && Math.abs(wa.width - study.width) < 2);
   await homeStudy.scrollIntoViewIfNeeded();
   await page.screenshot({path:path.join(out,'study-home-entry.png')});
   assert.equal(calls.length,0, 'Home cards must not poll study-room RPCs');

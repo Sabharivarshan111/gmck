@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { BookOpen, ChevronRight, MessageCircle, Users } from 'lucide-react-native';
+import { Gamepad2, ChevronRight, MessageCircle, Users } from 'lucide-react-native';
+import { launchArcade } from '@/screens/arcade/launch';
 import { Text } from '@/components/Text';
 import { Sheet } from '@/components/Sheet';
 import { Touchable } from '@/components/Touchable';
@@ -44,24 +45,31 @@ export function CommunityStudyRow({ onCommunity, onStudy, subtitle = 'Notes & up
   onCommunity: () => void; onStudy: () => void; subtitle?: string; compact?: boolean;
 }) {
   const { colors } = useTheme();
-  const entry = (community: boolean) => {
-    const accent = community ? colors.green : colors.fuchsia;
-    const Icon = community ? MessageCircle : BookOpen;
-    return <Touchable label={community ? 'Join our WhatsApp community' : 'Study with you'}
-      hint={community ? 'Opens WhatsApp' : 'Opens native virtual study rooms'}
-      onPress={community ? onCommunity : onStudy} scaleTo={0.985}
+  const entry = (games: boolean, press: () => void) => {
+    const accent = games ? colors.primary : colors.fuchsia;
+    const Icon = games ? Gamepad2 : Users;
+    const label = games ? 'ORBIT Games' : 'Study Room';
+    return <Touchable label={label}
+      hint={games ? 'Open the arcade' : 'Open the invite-only study lobby'}
+      onPress={press} scaleTo={0.985}
       style={[styles.half, { borderColor: withAlpha(accent, 0.34), backgroundColor: colors.card }]}>
-      <View style={styles.top}>
-        <View style={[styles.icon, { backgroundColor: withAlpha(accent, 0.15) }]}><Icon size={17} color={accent}/></View>
-        <View style={[styles.tag, { backgroundColor: withAlpha(accent, 0.12) }]}>
-          <Text style={[typeScale.caption, { color: accent, fontWeight: '700' }]}>{community ? 'Join' : 'Enter'}</Text>
-        </View>
-      </View>
-      <Text style={[typeScale.callout, { color: colors.text, fontWeight: '700' }]}>{community ? 'WhatsApp community' : 'Study with you'}</Text>
-      {!compact && <Text style={[typeScale.caption, { color: colors.textMuted }]}>{community ? subtitle : 'Group focus rooms'}</Text>}
+      <Icon size={20} color={accent} />
+      <Text style={[typeScale.callout, { color: colors.text, fontWeight: '700', textAlign: 'center' }]}>{label}</Text>
+      {!compact && <Text style={[typeScale.caption, { color: colors.textMuted, textAlign: 'center' }]}>{games ? 'Arcade' : 'Invite-only pilot'}</Text>}
     </Touchable>;
   };
-  return <View style={styles.row}>{entry(true)}{entry(false)}</View>;
+  return <>
+    <Touchable label="Join our WhatsApp community" hint="Opens WhatsApp" onPress={onCommunity}
+      style={[styles.wide, { borderColor: withAlpha(colors.green, 0.32), backgroundColor: withAlpha(colors.green, 0.05) }]}>
+      <MessageCircle size={21} color={colors.green} />
+      <View style={styles.body}>
+        <Text style={[typeScale.bodyStrong, { color: colors.text }]}>WhatsApp community</Text>
+        {!compact && <Text style={[typeScale.caption, { color: colors.textMuted }]}>{subtitle}</Text>}
+      </View>
+      <Text style={[typeScale.caption, { color: colors.green, fontWeight: '700' }]}>Join</Text>
+    </Touchable>
+    <View style={styles.row}>{launchArcade && entry(true, launchArcade)}{entry(false, onStudy)}</View>
+  </>;
 }
 
 export function StudyRoomEntry({ onPress, home = false }: { onPress: () => void; home?: boolean }) {
@@ -84,9 +92,7 @@ export function StudyRoomEntry({ onPress, home = false }: { onPress: () => void;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
-  half: { flex: 1, flexBasis: 0, minWidth: 0, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 11, gap: 5 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-  icon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  half: { alignItems: 'center', justifyContent: 'center', minHeight: 66, flex: 1, flexBasis: 0, minWidth: 0, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 11, gap: 5 },
   tag: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5, alignSelf: 'center' },
   wide: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 12, minHeight: 68 },
   wideIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },

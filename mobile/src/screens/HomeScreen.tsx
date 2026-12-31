@@ -24,7 +24,7 @@ import { GuestAccountUpgrade } from '@/components/GuestAccountUpgrade';
 import { availableBankUniversity } from '@/lib/kuhsAvailability';
 import { ThemeMenu, type Anchor } from '@/components/ThemeMenu';
 import { HomeMenuSheet } from '@/components/HomeMenuSheet';
-import { CommunityGroupSheet, CommunityStudyRow, StudyRoomEntry, useWhatsAppCommunity } from '@/components/StudyRoomEntryCards';
+import { CommunityGroupSheet, CommunityStudyRow, useWhatsAppCommunity } from '@/components/StudyRoomEntryCards';
 import { premiumExpiresAt } from '@/lib/premium';
 import { presetByKey } from '@/theme/presets';
 import { ThemeEditor } from '@/components/ThemeEditor';
@@ -709,7 +709,6 @@ export default function HomeScreen({ initialEditing = false }: { initialEditing?
               <View style={[styles.communityBlock, heights.whatsapp > 1 && styles.grow]}>
                 <CommunityStudyRow onCommunity={openCommunity} onStudy={openStudyRooms}
                   subtitle={community.subtitle} compact={scales.whatsapp < COMPACT_BELOW} />
-                <StudyRoomEntry onPress={openStudyRooms} home />
               </View>
             ),
             subjects: (

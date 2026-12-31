@@ -31,6 +31,7 @@ export interface Spec extends TurboModule {
    * pinning it would fight anyone using it on a stand.
    */
   setLandscape(on: boolean): void;
+  openArcade(): void;
 }
 
 export default TurboModuleRegistry.get<Spec>('OrbitScreen');
