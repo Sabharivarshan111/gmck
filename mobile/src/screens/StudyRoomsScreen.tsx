@@ -1,8 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AppState, Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { BookOpen, Clock3, GraduationCap, ShieldCheck, Users, VideoOff } from 'lucide-react-native';
 import { Text } from '@/components/Text';
+import { KeyboardSafe } from '@/components/KeyboardSafe';
 import { Touchable } from '@/components/Touchable';
 import { useTheme } from '@/theme';
 import { supabase } from '@/lib/supabase';
@@ -113,7 +114,7 @@ export default function StudyRoomsScreen() {
     void act('state');
     const auth = supabase.auth.onAuthStateChange((_event, session) => {
       if (owner.current && owner.current !== session?.user.id) {
-        epoch.current += 1; current.current = null; setSnapshot(null); setNotice('Account changed. Refresh rooms.');
+        epoch.current += 1; current.current = null; setSnapshot(null); setGoal(''); setReport(null); setConsent(false); setNotice('Account changed. Refresh rooms.');
       }
     });
     const tick = setInterval(() => setNow(Date.now() + clockOffset.current), 1000);
@@ -162,7 +163,8 @@ export default function StudyRoomsScreen() {
     finally { setModerating(false); }
   };
 
-  return <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+  return <KeyboardSafe style={{ backgroundColor: colors.background }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
     <View style={[styles.hero, panel]}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
         <Text style={{ color: colors.emerald, fontSize: 12, fontWeight: '800' }}>ORBIT STUDY · PILOT</Text>
@@ -200,8 +202,8 @@ export default function StudyRoomsScreen() {
       <Text style={muted}>{remaining > 0 ? 'Keep this screen open. Your timer will check in once per minute.' : 'Confirm your completed focus session, then take a break.'}</Text>
       <TextInput maxLength={120} value={goal} onChangeText={setGoal} placeholder="Private goal for this session" placeholderTextColor={colors.textMuted}
         accessibilityLabel="Private study goal" style={[styles.input,{color:colors.text,borderColor:colors.border}]} />
-      {remaining <= 0 && button('Complete focus & claim rewards', () => { void act('checkin'); }, true)}
-      {button('Leave room', () => { void act('leave'); setReport(null); })}
+      {remaining <= 0 && button('Complete focus & claim rewards', () => { Keyboard.dismiss(); void act('checkin'); }, true)}
+      {button('Leave room', () => { Keyboard.dismiss(); void act('leave'); setGoal(''); setReport(null); })}
       <Text style={[title,{fontSize:16}]}>{snapshot?.peers.length ?? 0} other visible participants</Text>
       <Text style={muted}>Aliases reset between sessions. No personal information is shared.</Text>
       {snapshot?.peers.map(peer => <View key={peer.token} style={[styles.peer,{borderColor:colors.border}]}>
@@ -248,7 +250,8 @@ export default function StudyRoomsScreen() {
         {button('Suspend room access for 7 days', () => { void moderate(r.id,'suspend'); }, false, moderating)}
       </View>)}
     </View>}
-  </ScrollView>;
+    </ScrollView>
+  </KeyboardSafe>;
 }
 
 const styles = StyleSheet.create({

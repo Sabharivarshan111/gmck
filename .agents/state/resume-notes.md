@@ -2721,3 +2721,32 @@ Do not claim automated deletion or a 90-day policy. Do not use old release-1051 
 - Next: verify preview and internal APK, approve adult invite cohort with
   moderator and safety/privacy review, load test caps, correct existing audit
   blockers before activating. Video requires a separate SFU/media safety gate.
+
+## 2026-12-31 — ORBIT Study keyboard and focus clock follow-up
+
+### DONE
+First Vercel preview READY. Internal Android #824 failed the existing keyboard
+check after typecheck. Wrapped StudyRoomsScreen in the actual KeyboardSafe
+primitive, dismissed IME on completion/leave, reset private local state on
+account changes. Local keyboard check (32 input files), mobile TypeScript,
+focused lint and native-web production build pass. Sixth migration
+20261231175000 corrects cumulative elapsed focus time without lowering idle,
+rate, trial or reward caps; expanded live rollback-only SQL passes, 0 synthetic
+accounts/invites/sessions left and kill switch false. No existing app access
+policies, subscriptions or billing changes.
+
+### HALF-DONE
+Corrected candidate needs new signed internal APK CI and Vercel preview. New
+isolated browser acceptance harness + workflow; local chromium executable was
+missing, so browser suite, screenshots and physical Android are unverified.
+
+### NEXT
+Read corrected candidate's CI and browser evidence, then device/concurrent-load
+acceptance and separate account privacy remediation. Owner to approve adult
+invite cohort and named moderator before enabling. Actual video requires
+provider-side limits, safety and billing review.
+
+### DO NOT
+Do not treat web fixture RPCs as live sessions; do not bypass keyboard guard,
+enable production rooms, video, or payment, change version 38, merge to
+main, or upload to Play while launch gates remain.

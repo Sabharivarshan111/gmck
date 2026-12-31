@@ -93,6 +93,25 @@ begin
   if (r->>'xp')::integer<>25 or (r->>'coins')::integer<>25 then raise exception 'completion failed: %',r->>'message'; end if;
   r:=public.orbit_study_action('checkin',null,us);
   if (r->>'xp')::integer<>25 then raise exception 'reward replay'; end if;
+  -- Ordinary heartbeat jitter formerly lost a fraction at each floor(),
+  -- denying valid long sessions. Simulate a continuously attended server
+  -- session with prior accumulated rounding loss; final credit must be 50.
+  perform set_config('request.jwt.claim.sub',v::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','is_anonymous',false)::text,true);
+  update orbit_study.accounts set requests=0 where user_id=v;
+  update orbit_study.sessions set started_at=clock_timestamp()-interval '50 minutes 1 second',
+    ends_at=clock_timestamp()-interval '1 second',last_seen=clock_timestamp()-interval '61 seconds',
+    duration_minutes=50,credited_seconds=2918,status='active' where user_id=v;
+  r:=public.orbit_study_action('checkin',null,vs);
+  if (r->>'xp')::integer<>50 then raise exception 'continuous focus lost to rounding: %',r->>'message'; end if;
+  -- No cumulative credit for a session that has missed its idle deadline.
+  update orbit_study.sessions set started_at=clock_timestamp()-interval '25 minutes 1 second',
+    ends_at=clock_timestamp()-interval '1 second',last_seen=clock_timestamp()-interval '96 seconds',
+    duration_minutes=25,credited_seconds=0,status='active' where user_id=v;
+  r:=public.orbit_study_action('checkin',null,vs);
+  if (r->>'xp')::integer<>50 or r->'session'<>'null'::jsonb then raise exception 'idle session awarded credit'; end if;
+  perform set_config('request.jwt.claim.sub',u::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','is_anonymous',false)::text,true);
   update orbit_study.accounts set trial_started_at=now()-interval '73 hours' where user_id=u;
   r:=public.orbit_study_action('join','deep');
   if r->'session'<>'null'::jsonb then raise exception 'expired trial allowed'; end if;

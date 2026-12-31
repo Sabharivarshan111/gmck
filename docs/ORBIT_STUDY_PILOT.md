@@ -64,3 +64,23 @@ Android device acceptance, full auth/payment regression, two-tab/offline/
 background expiry, concurrent last-seat and rate/load checks remain required.
 Do not alter existing billing or public Realtime policies from this branch.
 Review independent audit privately with the app owner before changing them.
+
+## Follow-up acceptance (31 December 2026)
+
+- Vercel preview of the first candidate reached READY; no production promotion.
+  Android run 52949225654 passed typecheck but correctly failed the keyboard
+  guard before signing. The screen now uses KeyboardSafe and dismisses the IME
+  on completion/leave; private goals, report target and consent checkbox are
+  cleared when switching accounts. The keyboard guard, local TypeScript,
+  focused lint and native-web production build pass.
+- Sixth additive migration repairs cumulative focus timing: rounding each
+  heartbeat could deny a valid long session, despite timely check-ins. Exact
+  cumulative server elapsed seconds are used only after passing the idle check.
+  The expanded rollback SQL assertions pass, including valid long-session
+  credit and an idle session denied credit. No residual synthetic users,
+  invites or sessions; RLS and revoked public access are unchanged.
+- A browser acceptance harness exercises the real web bundle with isolated
+  synthetic auth and RPC responses (no external network or live reward writes).
+  Local Chromium executable is absent, so the dedicated GitHub Actions job
+  must run it and retain screenshots. Device, real OAuth and concurrent last
+  seat testing are still required. Pilot and video remain off.
