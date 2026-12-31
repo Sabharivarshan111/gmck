@@ -50,11 +50,11 @@ import {
   MessageCircle,
   Moon,
   Search,
-  Sparkles,
   Sun,
   Timer as TimerIcon,
   TrendingUp,
   Trophy,
+  Users,
   SlidersHorizontal,
   X,
 } from 'lucide-react-native';
@@ -712,13 +712,13 @@ export default function HomeScreen({ initialEditing = false }: { initialEditing?
                 onPress={() => goToTab('Timer')}
               />
               <QuickAction
-                icon={<Sparkles size={18} color={colors.fuchsia} />}
-                label="Ask AI"
-                sub="Get instant help"
+                icon={<Users size={18} color={colors.fuchsia} />}
+                label="Study rooms"
+                sub="Focus together"
                 color={colors.fuchsia}
                 compact={scales.quick < 0.85}
                 style={scales.quick < 0.75 ? { width: '48%', flex: 0, flexBasis: '48%' } : undefined}
-                onPress={() => goToTab('AskAI')}
+                onPress={() => navigation.navigate('StudyRooms')}
               /></> : <>
                 <QuickAction icon={<BookOpen size={18} color={colors.primary} />} label="Bank" accessibilityLabel="Question bank" sub="Browse your syllabus" color={colors.primary} compact={scales.quick < 0.85} style={scales.quick < 0.75 ? { flex: 0, flexBasis: '48%' } : undefined} onPress={() => navigation.navigate('BrowseHome', {})} />
                 <QuickAction icon={<BookOpen size={18} color={colors.fuchsia} />} label="Note" sub="Write a study note" color={colors.fuchsia} compact={scales.quick < 0.85} style={scales.quick < 0.75 ? { flex: 0, flexBasis: '48%' } : undefined} onPress={() => openProgress('notes', true)} />
@@ -1028,6 +1028,7 @@ export default function HomeScreen({ initialEditing = false }: { initialEditing?
         onSettings={() => setSettingsOpen(true)}
         onThemes={() => setThemeOpen(true)}
         onCommunity={openCommunity}
+        onStudyRooms={() => navigation.navigate('StudyRooms')}
         adFreeUntil={premiumExpiresAt()?.slice(0, 10) ?? null}
         onRemoveAds={() => setSettingsOpen(true)}
       />

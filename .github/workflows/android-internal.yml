@@ -56,6 +56,7 @@ on:
       - codex/native-v27-candidate-20261015
       - codex/native-v27-verification-20261016
       - codex/coronary-calendar-fix-20261016
+      - codex/orbit-study-pilot-20261231
     # Only when something that reaches the APK changes.
     #
     # This used to fire on every push. Three Android builds ran per push, per
@@ -251,7 +252,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish the APK where a phone can download it
-        if: github.ref_name != 'codex/v27-parity-repairs-20261016' && github.ref_name != 'codex/v27-brain-registration-20261016' && github.ref_name != 'codex/v27-context-camera-20261016' && github.ref_name != 'codex/v27-fresh-rebuild-20261016' && github.ref_name != 'codex/v27-mobile-controls-20261016'
+        if: github.ref_name != 'codex/orbit-study-pilot-20261231' && github.ref_name != 'codex/v27-parity-repairs-20261016' && github.ref_name != 'codex/v27-brain-registration-20261016' && github.ref_name != 'codex/v27-context-camera-20261016' && github.ref_name != 'codex/v27-fresh-rebuild-20261016' && github.ref_name != 'codex/v27-mobile-controls-20261016'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: internal-${{ github.run_number }}

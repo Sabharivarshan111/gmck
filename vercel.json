@@ -35,6 +35,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/study-rooms",
+      "destination": "/index.html"
+    },
+    {
       "source": "/notes",
       "destination": "/index.html"
     },

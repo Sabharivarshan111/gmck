@@ -1,0 +1,66 @@
+# ORBIT Study — closed pilot (2026-12-31)
+
+The shared native screen in mobile/src/screens/StudyRoomsScreen.tsx is available
+under Home → Study rooms, and the React Native Web route is /study-rooms.
+This is a **closed, camera-off candidate**, not an active paid public product.
+The database kill switch defaults to false. Do not enable public rooms until
+the independent security review's broader account/privacy gates are resolved,
+the device and concurrency tests pass, and the owner assigns a moderator.
+
+## Server contract and cost envelope
+
+- Existing Supabase project, no new project or media provider. New schema has
+  RLS on every table, no direct authenticated/anonymous table access, no
+  Realtime publications, and two narrowly scoped RPCs with fixed search paths.
+- An operator must admit a reviewed adult cohort in the private invited_users
+  table. Google-only identity, no password-linked or mixed identity accounts,
+  and explicit 18+ conduct acceptance are required. Self-attestation is not
+  age verification. Existing sign-in and billing are unchanged.
+- 72-hour non-resetting server trial starts explicitly; active adfree_monthly
+  ORBIT Premium is included for the pilot (2x XP/coins). Study-specific ₹199
+  billing is not implemented or advertised for purchase. No checkout, card
+  collection, new entitlement rows or paid provider calls.
+- Four fixed rooms, 8 per room, 32 concurrent globally; one session per account,
+  25/50-minute timer, 95-second inactivity expiry, 16 joins and 240 rewarded
+  minutes per India-calendar day, 30-second join cooldown, 10 requests/minute
+  per account, 240 admitted actions/minute across the pilot.
+- One foreground heartbeat every 60 seconds; no lobby poll, no media streams,
+  no public broadcast or arbitrary text. At 32 continuously active seats the
+  expected heartbeat rate is 32/minute (about 0.53/s), or 1.38M/month at 24/7
+  saturation; these are RPC requests, not Realtime messages. Actual database
+  latency, concurrency and costs still need load tests. Request caps are not
+  an IP/DDoS firewall.
+- Pseudonyms are random per membership, no camera/mic/DM/upload permissions.
+  Block/report during an active session, mutually hidden peers, no admission
+  into a room with an active blocked peer. Three reports/day/account. Moderator
+  reviews reports, can dismiss/suspend for seven days and pause pilot; only
+  database operator can reopen. Reports cannot yet be filed after the peer
+  leaves: keep this limitation in launch review.
+- XP/coins only after server elapsed-time check-ins and completion, one reward
+  per session; cannot prove attention or defeat all automation. No real-value
+  prizes or public leaderboards. The daily XP limit encourages breaks.
+- Daily cleanup deletes expired session rows after 24h and reviewed reports
+  after 90 days in bounded batches; unresolved reports remain for review.
+  Auth account deletion cascades through the pilot tables.
+- Video is hard-disabled: zero calls, zero media tokens, zero video minutes.
+  Future adult invite-only SFU requires 1:1, two-way consent, 15 min hard call
+  cap, 30 trial/60 paid min per day, concurrency/bandwidth budgets and a tested
+  provider-side disconnect switch. Not a feature of this candidate. Screen
+  capture by another device cannot be guaranteed preventable.
+
+## Verification and release
+
+Live database migration applied with pilot disabled. Run
+supabase/tests/orbit_study_pilot_rollback.sql in a test project (it uses
+synthetic Google fixtures and rolls them back); it covers access/invite/conduct,
+trial, duplicate sessions, reward replay, room capacity, moderation denial,
+report/block, expiration and request caps. Verify RLS/grants, cron job and
+zero leftover fixtures. Database observed 60 maximum connections, 17 in a
+single snapshot, 333 MB; these are not load-test results or billing quotas.
+
+Shared app version stays pinned at 38, per owner release rules; Android internal
+candidate is ad-free and must not be treated as Play-published. Web preview /
+Android device acceptance, full auth/payment regression, two-tab/offline/
+background expiry, concurrent last-seat and rate/load checks remain required.
+Do not alter existing billing or public Realtime policies from this branch.
+Review independent audit privately with the app owner before changing them.

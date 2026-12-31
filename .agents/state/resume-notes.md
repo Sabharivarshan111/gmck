@@ -2705,3 +2705,19 @@ Owner can paste the live URL into Delete account URL, select OAuth, and submit t
 
 ### DO NOT
 Do not claim automated deletion or a 90-day policy. Do not use old release-1051 to claim the new native menu is present; release-1053 includes it. Do not repeat the completed build unnecessarily. Google Play publication has not been claimed.
+
+## 2026-12-31 — ORBIT Study safety-first pilot candidate
+
+- Added shared Study Rooms screen/navigation, /study-rooms web route, closed
+  private-schema Supabase pilot, trial and reward RPCs, invitation/Google-only
+  conduct gate, moderator queue/kill switch, bounded retention, SQL rollback
+  assertions. Five study migrations applied separately to existing project,
+  feature disabled; do not open before audit gates and device/load tests.
+- Independent Lovable read-only audit completed; review privately with owner.
+  Existing app-wide authentication/privacy issues require separate regression-
+  tested remediation. No existing billing changed, no media service configured,
+  no real video tokens, no Play submission, no app release row. Version remains
+  owner-pinned 38. See docs/ORBIT_STUDY_PILOT.md.
+- Next: verify preview and internal APK, approve adult invite cohort with
+  moderator and safety/privacy review, load test caps, correct existing audit
+  blockers before activating. Video requires a separate SFU/media safety gate.

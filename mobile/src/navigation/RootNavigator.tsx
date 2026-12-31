@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTheme } from '@/theme';
 import BottomNav from '@/components/BottomNav';
+import StudyRoomsScreen from '@/screens/StudyRoomsScreen';
 import HomeScreen from '@/screens/HomeScreen';
 import BrowseHomeScreen from '@/screens/BrowseHomeScreen';
 import BrowseNodeScreen from '@/screens/BrowseNodeScreen';
@@ -33,6 +34,7 @@ function HomeNavigator() {
         component={BrowseHomeScreen}
         options={{ headerShown: false }}
       />
+      <HomeStack.Screen name="StudyRooms" component={StudyRoomsScreen} options={{ title: "Orbit Study" }} />
       <HomeStack.Screen name="BrowseNode" component={BrowseNodeScreen} />
     </HomeStack.Navigator>
   );
