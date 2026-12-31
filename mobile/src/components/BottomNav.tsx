@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { Touchable } from '@/components/Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { CommonActions, StackActions } from '@react-navigation/native';
 import { Archive, Home, Sparkles, Timer, User } from 'lucide-react-native';
 import { useTheme, withAlpha } from '@/theme';
 import { lit } from '@/theme/color';
@@ -260,11 +261,24 @@ export default function BottomNav({ state, navigation }: BottomTabBarProps) {
             canPreventDefault: true,
           });
           if (event.defaultPrevented) return;
-          // Home is a nested stack. A direct web link can open StudyRooms
-          // as the selected Home tab, so selecting Home must explicitly
-          // navigate to its root (even when the tab is already selected).
           if (key === 'Home') {
-            navigation.navigate('Home', { screen: 'HomeMain' });
+            // Home is a nested stack, not just a tab. Reset the child stack
+            // rather than navigating to another HomeMain instance (v7 navigate
+            // can push a duplicate). Also handle a direct link with no root.
+            const stack = state.routes.find(route => route.name === 'Home')?.state;
+            if (stack?.key && stack.routes.length) {
+              if (stack.routes[0].name !== 'HomeMain') {
+                navigation.dispatch({
+                  ...CommonActions.reset({ index: 0, routes: [{ name: 'HomeMain' }] }),
+                  target: stack.key,
+                });
+              } else if ((stack.index ?? stack.routes.length - 1) > 0) {
+                navigation.dispatch({ ...StackActions.popToTop(), target: stack.key });
+              }
+              if (!isActive) navigation.navigate('Home');
+            } else {
+              navigation.navigate('Home', { screen: 'HomeMain' });
+            }
           } else if (!isActive) {
             navigation.navigate(key);
           }

@@ -79,7 +79,7 @@ const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 try {
   await page.goto(origin+'/');
-  const homeStudy = page.getByLabel('Study Room',{exact:true});
+  const homeStudy = page.getByRole('button',{name:'Study Room',exact:true});
   await homeStudy.waitFor({timeout:60000});
   await page.getByLabel('Join our WhatsApp community',{exact:true}).waitFor();
   assert.equal(await page.getByLabel('ORBIT Games',{exact:true}).count(), 0);
@@ -95,6 +95,8 @@ try {
   await roomTitle.waitFor();
   await homeTab.click();
   await homeStudy.waitFor();
+  await page.waitForURL(origin+'/');
+  assert.equal(await homeStudy.count(),1,'Only one visible Home screen should remain');
   assert.equal(new URL(page.url()).pathname,'/','Selected Home tab must return to the root URL');
   await homeStudy.click();
   await roomTitle.waitFor();
@@ -102,6 +104,8 @@ try {
   await page.getByLabel('Virtual Study Room',{exact:true}).waitFor();
   await homeTab.click();
   await homeStudy.waitFor();
+  await page.waitForURL(origin+'/');
+  assert.equal(await homeStudy.count(),1,'Only one visible Home screen should remain');
   assert.equal(new URL(page.url()).pathname,'/','Switching back to Home must not restore Study Rooms');
   await page.goto(origin+'/timer');
   const timerStudy = page.getByLabel('Virtual Study Room',{exact:true});
@@ -114,6 +118,8 @@ try {
   await roomTitle.waitFor({timeout:60000});
   await homeTab.click();
   await homeStudy.waitFor();
+  await page.waitForURL(origin+'/');
+  assert.equal(await homeStudy.count(),1,'Only one visible Home screen should remain');
   assert.equal(new URL(page.url()).pathname,'/','Deep-linked room must return to Home on one tap');
   await page.goto(origin+'/study-rooms');
   await roomTitle.waitFor({timeout:60000});
