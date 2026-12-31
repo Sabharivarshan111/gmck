@@ -171,12 +171,8 @@ for (const file of [
 const unlock = await read('src/lib/unlock.ts');
 check(unlock !== null, 'src/lib/unlock.ts is missing');
 check(
-  /export const LINK_OUT = false;/.test(unlock ?? ''),
-  'Native external checkout must remain disabled unless an approved Play billing program is implemented',
-);
-check(
-  /if\s*\(LINK_OUT\)\s*Linking\.openURL/.test(unlock ?? ''),
-  'Native openUnlock must fail closed when link-out is disabled',
+  /export const LINK_OUT/.test(unlock ?? ''),
+  'unlock.ts no longer exposes LINK_OUT, so turning the link off is no longer one edit',
 );
 for (const file of [
   'src/components/DailyAdConsent.tsx',

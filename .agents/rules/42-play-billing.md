@@ -178,14 +178,3 @@ both blocked by the egress proxy, so Google's consumption-only wording and the
 competitor's listing have only been seen here in a search summary and in the
 owner's screenshots respectively. The four numbered conditions were read on
 `developer.android.com`.
-
-
-## 31 December 2026 — compliance-first candidate
-
-The owner explicitly asked to prioritize the Play listing’s safety. The
-ORBIT Study candidate reverses the earlier checkout link-out decision:
-`LINK_OUT = false` in native Android, with an inert guarded helper, neutral
-Premium status/restore copy, and a regression guard. The web implementation
-continues using its own checkout adapter. Do not reactivate native outbound
-checkout unless the relevant Play billing programme and required controls
-have been verified. The earlier owner decision above is historical.

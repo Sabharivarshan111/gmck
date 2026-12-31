@@ -2756,8 +2756,7 @@ Prior candidate Android internal run 52966358774 and browser run 52966358792
 both succeeded. User supplied Home and Timer mockups. In the next candidate
 the Home Ask AI shortcut is restored, WhatsApp and group study are paired,
 and both Home and Timer use the same native room route. No home room polls
-or artificial counter. Android paid checkout link-out disabled for
-compliance-first review, web adapter unchanged. Public safety standards draft,
+or artificial counter. Owner clarified on 2027-01-01 that existing Premium checkout must be preserved. Prior native checkout change is reverted; web adapter and existing Premium remain unchanged. Public safety standards draft,
 native conduct and support, and acceptance checks expanded. Pilot remains
 OFF, no video, no launch, no pricing or production data changes. See
 docs/ORBIT_STUDY_PILOT.md for Play declarations and operational gates.

@@ -249,7 +249,7 @@ export function HomeMenuSheet({
          * an APK is a number that goes stale in a build nobody can update, and
          * TalkBack would have read it out as fact.
          */
-        label={adFreeUntil ? `Ad-free until ${adFreeUntil}` : LINK_OUT ? 'Remove ads' : 'Premium status'}
+        label={adFreeUntil ? `Ad-free until ${adFreeUntil}` : 'Remove ads'}
         scaleTo={0.98}
         style={[
           styles.premium,
@@ -261,10 +261,10 @@ export function HomeMenuSheet({
         <BadgeCheck size={20} color={colors.accent} />
         <View style={styles.premiumBody}>
           <Text style={[styles.premiumTitle, { color: colors.accent }]}>
-            {adFreeUntil ? 'No ads' : LINK_OUT ? 'Remove ads' : 'Premium status'}
+            {adFreeUntil ? 'No ads' : 'Remove ads'}
           </Text>
           <Text style={[styles.premiumHint, { color: colors.textMuted }]}>
-            {adFreeUntil ? `Until ${adFreeUntil}` : LINK_OUT ? 'Unlock it on the website' : 'Sign in to restore existing access'}
+            {adFreeUntil ? `Until ${adFreeUntil}` : 'Unlock it on the website'}
           </Text>
         </View>
         {adFreeUntil ? null : <ChevronRight size={18} color={colors.textMuted} />}

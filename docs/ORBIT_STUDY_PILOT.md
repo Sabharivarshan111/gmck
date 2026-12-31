@@ -93,10 +93,7 @@ Review independent audit privately with the app owner before changing them.
   native study-room entry and paired community cards below. All entries use
   the same React Native Home-stack screen. No WebView or browser redirect.
   No study-room RPCs on decorative cards and no invented active counts.
-- Existing native checkout link-out is switched OFF in this candidate in
-  response to the owner's compliance-first instruction; website checkout,
-  existing entitlement verification and price schedules remain unchanged.
-  No Android purchase path or purchase solicitation for Study Rooms.
+- Owner explicitly clarified on 2027-01-01 that existing ORBIT Premium checkout must remain unchanged; the previous link-out change is reverted. The native Premium checkout remains as before, and existing website checkout, entitlement verification and prices are unchanged. No additional Study Rooms purchase path has been introduced. Existing outbound checkout remains a separate Play policy risk, not a newly certified billing flow.
 - Native conduct text explicitly prohibits CSAE and other objectionable
   behavior, includes the existing support email for post-session concerns,
   and public standards are drafted at /study-room-safety. Public page and
