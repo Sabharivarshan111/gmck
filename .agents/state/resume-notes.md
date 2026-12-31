@@ -2750,3 +2750,14 @@ provider-side limits, safety and billing review.
 Do not treat web fixture RPCs as live sessions; do not bypass keyboard guard,
 enable production rooms, video, or payment, change version 38, merge to
 main, or upload to Play while launch gates remain.
+
+### ORBIT Study native entry design and Play audit (2026-12-31)
+Prior candidate Android internal run 52966358774 and browser run 52966358792
+both succeeded. User supplied Home and Timer mockups. In the next candidate
+the Home Ask AI shortcut is restored, WhatsApp and group study are paired,
+and both Home and Timer use the same native room route. No home room polls
+or artificial counter. Android paid checkout link-out disabled for
+compliance-first review, web adapter unchanged. Public safety standards draft,
+native conduct and support, and acceptance checks expanded. Pilot remains
+OFF, no video, no launch, no pricing or production data changes. See
+docs/ORBIT_STUDY_PILOT.md for Play declarations and operational gates.

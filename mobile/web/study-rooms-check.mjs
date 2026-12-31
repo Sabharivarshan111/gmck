@@ -15,7 +15,7 @@ const mime = { '.html':'text/html', '.js':'application/javascript', '.mjs':'appl
 const server = http.createServer(async (req, res) => {
   try {
     const pathname = new URL(req.url, 'http://localhost').pathname;
-    const rel = pathname === '/' || pathname === '/study-rooms' ? 'index.html' : pathname.slice(1);
+    const rel = pathname === '/' || pathname === '/study-rooms' || pathname === '/timer' ? 'index.html' : pathname.slice(1);
     const file = path.resolve(dist, rel);
     if (!file.startsWith(dist + path.sep)) { res.writeHead(403).end(); return; }
     res.setHeader('Content-Type', mime[path.extname(file)] || 'application/octet-stream');
@@ -78,6 +78,23 @@ const page=await context.newPage();
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 try {
+  await page.goto(origin+'/');
+  const homeStudy = page.getByLabel('Study with you',{exact:true});
+  await homeStudy.waitFor({timeout:60000});
+  await page.getByLabel('Join our WhatsApp community',{exact:true}).waitFor();
+  await page.getByLabel('Open live study rooms',{exact:true}).waitFor();
+  await homeStudy.scrollIntoViewIfNeeded();
+  await page.screenshot({path:path.join(out,'study-home-entry.png')});
+  assert.equal(calls.length,0, 'Home cards must not poll study-room RPCs');
+  await homeStudy.click();
+  await page.getByText('Study together, focus better.',{exact:true}).waitFor();
+  await page.goto(origin+'/timer');
+  const timerStudy = page.getByLabel('Virtual Study Room',{exact:true});
+  await timerStudy.waitFor({timeout:60000});
+  await timerStudy.scrollIntoViewIfNeeded();
+  await page.screenshot({path:path.join(out,'study-timer-entry.png')});
+  await timerStudy.click();
+  await page.getByText('Study together, focus better.',{exact:true}).waitFor();
   await page.goto(origin+'/study-rooms');
   await page.getByText('Study together, focus better.',{exact:true}).waitFor({timeout:60000});
   const accept=page.getByLabel('Accept and continue',{exact:true});
@@ -111,5 +128,5 @@ try {
   await page.getByLabel('Refresh',{exact:true}).click();
   await page.getByText('The pilot is not open yet.',{exact:true}).waitFor();
   assert.equal(await page.getByLabel('Join room',{exact:true}).first().getAttribute('aria-disabled'),'true');
-  console.log('PASS: native-web Study Rooms route, explicit consent, trial, room join, goal stays local, block, report, completion, rewards, and pause denial; all external requests intercepted.');
+  console.log('PASS: Home and Pomodoro native-web navigation, no lobby polling from Home, direct Study Rooms route, explicit consent, trial, room join, goal stays local, block, report, completion, rewards, and pause denial; all external requests intercepted.');
 } finally {await browser.close();await new Promise(r=>server.close(r));}

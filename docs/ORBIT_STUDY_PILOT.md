@@ -84,3 +84,34 @@ Review independent audit privately with the app owner before changing them.
   Local Chromium executable is absent, so the dedicated GitHub Actions job
   must run it and retain screenshots. Device, real OAuth and concurrent last
   seat testing are still required. Pilot and video remain off.
+
+## Native placement and Google Play compliance candidate
+
+- Home: keep the original Ask AI quick tile; split the WhatsApp pill and
+  Study with you card side by side, with a full-width study-room entry below.
+  Pomodoro: keep the tree, clock, controls and solo presence pill; add the
+  native study-room entry and paired community cards below. All entries use
+  the same React Native Home-stack screen. No WebView or browser redirect.
+  No study-room RPCs on decorative cards and no invented active counts.
+- Existing native checkout link-out is switched OFF in this candidate in
+  response to the owner's compliance-first instruction; website checkout,
+  existing entitlement verification and price schedules remain unchanged.
+  No Android purchase path or purchase solicitation for Study Rooms.
+- Native conduct text explicitly prohibits CSAE and other objectionable
+  behavior, includes the existing support email for post-session concerns,
+  and public standards are drafted at /study-room-safety. Public page and
+  privacy policy update must be deployed and verified before launch.
+- Google Play sources reviewed: Payments 9858738, alternative billing India
+  13306652, UGC 9876937, age-restricted functionality 16302250, child safety
+  9878809, User Data 10144311, account deletion 13327111. External websites
+  and WebViews do not exempt a Play-distributed app from applicable rules.
+- Do NOT publish a release containing active public rooms until the owner
+  appoints a trained moderator and child-safety point of contact, verifies
+  age/invite process and escalation/response procedures, updates Play app
+  content, Data safety, target audience and IARC answers as applicable, and
+  confirms the public privacy/deletion pages and functioning actual account
+  deletion. If later offering paid room access, use verified Play Billing
+  or formally enrolled eligible billing program. Recheck policy and Play
+  Console declarations on submission; no guarantee of review approval.
+- Existing global solo-focus presence remains a separate privacy risk;
+  migrate to aggregate-only reads compatibly before opening rooms broadly.

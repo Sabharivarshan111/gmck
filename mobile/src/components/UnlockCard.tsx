@@ -38,11 +38,11 @@ export function UnlockCard() {
       ]}>
       <Lock size={14} color={colors.accent} />
       <View style={styles.body}>
-        <Text style={[styles.title, { color: colors.text }]}>Unlock ORBIT Premium</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{LINK_OUT ? 'Unlock ORBIT Premium' : 'ORBIT Premium'}</Text>
         <Text style={[styles.note, { color: colors.textMuted }]}>
           {LINK_OUT
             ? 'Subscribe on the website for more handwritten AI-note questions and all heart and lung sounds. The 2-question daily limit is for free users only. Sign in here with the same Google account.'
-            : 'Subscribe at orbitmbbs.site/unlock, then sign in here with the same Google account.'}
+            : 'Already have Premium? Sign in with the Google account used for your existing membership.'}
         </Text>
         {LINK_OUT ? (
           <Touchable

@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { AppState, Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AppState, Keyboard, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { BookOpen, Clock3, GraduationCap, ShieldCheck, Users, VideoOff } from 'lucide-react-native';
 import { Text } from '@/components/Text';
@@ -179,7 +179,7 @@ export default function StudyRoomsScreen() {
         void signInWithGoogle().then(() => act('state')).catch(() => setNotice('Sign-in was not completed.'));
       }, true) : !snapshot ? button(busy ? 'Connecting…' : 'Connect to rooms', () => { void act('state'); }, true) :
         snapshot.enabled && !snapshot.suspended && !snapshot.acceptedConduct ? <View style={{gap:10}}>
-        <Text style={muted}>Invitation-only pilot for adults aged 18+. Respect others, do not collect personal or patient information, and report unsafe behaviour. Your participation and reward check-ins are stored on ORBIT's server. No media or personal messages are collected.</Text>
+        <Text style={muted}>Invitation-only pilot for adults aged 18+. Harassment, threats, sexual content, child sexual abuse and exploitation (CSAE), grooming, impersonation, spam and sharing personal or patient information are prohibited. Report unsafe behaviour. Your participation and reward check-ins are stored on ORBIT's server. No media or personal messages are collected.</Text>
         <Touchable label="I confirm I am 18 or older and agree to the pilot conduct rules" role="checkbox" state={{checked:consent}} onPress={() => setConsent(!consent)} style={[styles.button,{borderColor:colors.border}]}>
           <Text style={{color:colors.text}}>{consent ? '✓' : '○'} I am 18+ and agree to the conduct rules</Text>
         </Touchable>
@@ -235,6 +235,9 @@ export default function StudyRoomsScreen() {
       <View style={styles.row}><VideoOff size={24} color={colors.emerald}/><Text style={[title,{fontSize:17,flex:1}]}>Safety and video limits</Text></View>
       <Text style={muted}>Video and microphone access are disabled on the server (0 call minutes). The pilot shares only temporary aliases and room occupancy. Rooms cap at 8 participants (32 across the pilot), expire when idle and accept limited reports. Do not share patient information or personal contact details.</Text>
       <Text style={muted}>Video, private rooms, public leaderboards and paid add-ons will require separate safety and billing reviews before release.</Text>
+      <Text style={muted}>Only adults in the approved cohort may join. Harassment, threats, sexual content, child sexual abuse and exploitation (CSAE), grooming, spam and impersonation are prohibited. Do not capture, record or distribute another participant’s information. Blocking and reporting are separate controls.</Text>
+      <Text style={muted}>After leaving a room, contact ORBIT support with the room, approximate session time and temporary alias. Do not send sensitive images, patient records or personal documents.</Text>
+      {button('Contact study room safety support', () => { void Linking.openURL('mailto:Sabharivarshan111@gmail.com?subject=ORBIT%20Study%20safety%20concern').catch(() => setNotice('Contact ORBIT support at Sabharivarshan111@gmail.com.')); }, false, false)}
     </View>
     {isAdmin && <View style={[styles.panel,panel]}>
       <Text style={[title,{fontSize:17}]}>Moderator queue</Text>

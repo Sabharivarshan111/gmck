@@ -5,6 +5,9 @@ on:
     branches: [codex/orbit-study-pilot-20261231]
     paths:
       - 'mobile/src/screens/StudyRoomsScreen.tsx'
+      - 'mobile/src/screens/HomeScreen.tsx'
+      - 'mobile/src/screens/TimerScreen.tsx'
+      - 'mobile/src/components/StudyRoomEntryCards.tsx'
       - 'mobile/web/**'
       - '.github/workflows/orbit-study-web-check.yml'
 concurrency:
