@@ -15,7 +15,15 @@ try {
   process.exit(1);
 }
 
-if (files.length === 0) process.exit(0);
+if (files.length === 0) {
+  // A requested production redeploy can have the exact same Git SHA as the
+  // preview. Do not silently cancel that deployment and leave an older site live.
+  if (process.env.VERCEL_ENV === 'production') {
+    console.log('Production redeploy: continuing with the selected source.');
+    process.exit(1);
+  }
+  process.exit(0);
+}
 
 const nonRuntime = files.every((file) => {
   // Prepared explanations are build input, even though their audit file lives in docs.
