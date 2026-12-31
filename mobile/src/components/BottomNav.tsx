@@ -259,7 +259,13 @@ export default function BottomNav({ state, navigation }: BottomTabBarProps) {
             target: state.routes.find(route => route.name === key)?.key ?? '',
             canPreventDefault: true,
           });
-          if (!isActive && !event.defaultPrevented) {
+          if (event.defaultPrevented) return;
+          // Home is a nested stack. A direct web link can open StudyRooms
+          // as the selected Home tab, so selecting Home must explicitly
+          // navigate to its root (even when the tab is already selected).
+          if (key === 'Home') {
+            navigation.navigate('Home', { screen: 'HomeMain' });
+          } else if (!isActive) {
             navigation.navigate(key);
           }
         };

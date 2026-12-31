@@ -94,7 +94,7 @@ const PrivacyPolicy = () => {
           
           <section>
             <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">8. Study Room Privacy</h2>
-            <p>ORBIT Study is a closed, camera-off adult study-room pilot. Review the <a href="/study-room-safety" className="text-primary hover:underline">study room safety standards and data handling</a> before participating.</p>
+            <p>ORBIT Study is a restricted, camera-off adult study-room pilot closed to public enrollment. Review the <a href="/study-room-safety" className="text-primary hover:underline">study room safety standards and data handling</a> before participating.</p>
           </section>
           <section>
             <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">9. Account Deletion</h2>
