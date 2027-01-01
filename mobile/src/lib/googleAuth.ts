@@ -67,7 +67,7 @@ export async function isCurrentUserAnonymous(): Promise<boolean> {
  * existing Orbit account, we fall back to a normal Google sign-in and the
  * verified guest-merge backend transfers progress into that account.
  */
-export async function signInWithGoogle(): Promise<GoogleAccount> {
+export async function signInWithGoogle(options: { requireFreshOAuth?: boolean } = {}): Promise<GoogleAccount> {
   if (!GOOGLE_SIGN_IN_ENABLED) throw new GoogleSignInCancelled();
   configureGoogleSignIn();
 
@@ -108,6 +108,12 @@ export async function signInWithGoogle(): Promise<GoogleAccount> {
           await supabase.auth.refreshSession();
           const { data: linkedUser } = await supabase.auth.getUser();
           if (linkedUser.user?.is_anonymous === false) {
+            // Study rooms require a Google OAuth-authenticated session, not
+            // the prior anonymous session even after a verified identity link.
+            if (options.requireFreshOAuth) {
+              const fresh = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
+              if (fresh.error) throw fresh.error;
+            }
             const email = response.data?.user?.email ?? linkedUser.user.email ?? null;
             const name = response.data?.user?.name ?? null;
             try {

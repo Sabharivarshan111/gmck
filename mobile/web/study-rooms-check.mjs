@@ -128,9 +128,12 @@ try {
   assert.equal(new URL(page.url()).pathname,'/','Deep-linked room must return to Home on one tap');
   await page.goto(origin+'/study-rooms');
   await roomTitle.waitFor({timeout:60000});
+  await page.getByText('ORBIT STUDY',{exact:true}).waitFor();
+  await page.getByText(/No invitation required/).waitFor();
+  assert.equal(await page.getByText(/invite-only pilot/i).count(),0,'Production must not display pilot copy');
   const accept=page.getByLabel('Accept and continue',{exact:true});
   await accept.waitFor({timeout:15000}); assert.equal(await accept.getAttribute('aria-disabled'),'true');
-  await page.getByLabel('I confirm I am 18 or older and agree to the pilot conduct rules',{exact:true}).click();
+  await page.getByLabel('I confirm I am 18 or older and agree to the study room conduct rules',{exact:true}).click();
   await accept.click();
   await page.getByLabel('Start 3-day trial',{exact:true}).waitFor();
   await page.getByLabel('Start 3-day trial',{exact:true}).click();
@@ -166,9 +169,9 @@ try {
   assert.equal(calls.length,beforeCooldown,'Cooldown must not cause automatic retry spam');
   await page.getByLabel('Refresh',{exact:true}).waitFor({timeout:10000});
   // Real UI must fail closed when a paused snapshot is returned by the server.
-  snap={...snap,enabled:false,acceptedConduct:false,accessUntil:null,rooms:[],session:null,peers:[],message:'The room pilot is temporarily closed.'};
+  snap={...snap,enabled:false,acceptedConduct:false,accessUntil:null,rooms:[],session:null,peers:[],message:'Study rooms are temporarily unavailable.'};
   await page.getByLabel('Refresh',{exact:true}).click();
-  await page.getByText('The pilot is not open yet.',{exact:true}).waitFor();
+  await page.getByText('Study rooms are temporarily unavailable.',{exact:true}).first().waitFor();
   assert.equal(await page.getByLabel('Join room',{exact:true}).first().getAttribute('aria-disabled'),'true');
   console.log('PASS: Home and Pomodoro native-web navigation, no lobby polling from Home, direct Study Rooms route, explicit consent, trial, room join, goal stays local, block, report, completion, rewards, cooldown and pause denial; all external requests intercepted.');
 } finally {await browser.close();await new Promise(r=>server.close(r));}
