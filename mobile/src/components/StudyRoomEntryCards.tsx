@@ -50,12 +50,12 @@ export function CommunityStudyRow({ onCommunity, onStudy, subtitle = 'Notes & up
     const Icon = games ? Gamepad2 : Users;
     const label = games ? 'ORBIT Games' : 'Study Room';
     return <Touchable label={label}
-      hint={games ? 'Open the arcade' : 'Open the invite-only study lobby'}
+      hint={games ? 'Open the arcade' : 'Open the study room lobby'}
       onPress={press} scaleTo={0.985}
       style={[styles.half, { borderColor: withAlpha(accent, 0.34), backgroundColor: colors.card }]}>
       <Icon size={20} color={accent} />
       <Text style={[typeScale.callout, { color: colors.text, fontWeight: '700', textAlign: 'center' }]}>{label}</Text>
-      {!compact && <Text style={[typeScale.caption, { color: colors.textMuted, textAlign: 'center' }]}>{games ? 'Arcade' : 'Invite-only pilot'}</Text>}
+      {!compact && <Text style={[typeScale.caption, { color: colors.textMuted, textAlign: 'center' }]}>{games ? 'Arcade' : 'Study together'}</Text>}
     </Touchable>;
   };
   return <>
@@ -75,14 +75,14 @@ export function CommunityStudyRow({ onCommunity, onStudy, subtitle = 'Notes & up
 export function StudyRoomEntry({ onPress, home = false }: { onPress: () => void; home?: boolean }) {
   const { colors } = useTheme();
   return <Touchable label={home ? 'Open live study rooms' : 'Virtual Study Room'}
-    hint="Opens the native invite-only study room lobby" onPress={onPress} scaleTo={0.985}
+    hint="Opens the native study room lobby" onPress={onPress} scaleTo={0.985}
     style={[styles.wide, { borderColor: colors.border, backgroundColor: colors.card }]}>
     <View style={[styles.wideIcon, { backgroundColor: withAlpha(colors.fuchsia, 0.14) }]}>
       <Users size={21} color={colors.fuchsia}/>
     </View>
     <View style={styles.body}>
       <Text style={[typeScale.bodyStrong, { color: colors.text }]}>{home ? 'Study together' : 'Virtual Study Room'}</Text>
-      <Text style={[typeScale.footnote, { color: colors.textMuted }]}>Quiet group focus · invite-only pilot</Text>
+      <Text style={[typeScale.footnote, { color: colors.textMuted }]}>Quiet group focus · 18+</Text>
     </View>
     <View style={[styles.tag, { backgroundColor: withAlpha(colors.fuchsia, 0.15) }]}>
       <Text style={[typeScale.caption, { fontWeight: '700', color: colors.fuchsia }]}>Enter</Text>

@@ -104,7 +104,9 @@ export default function StudyRoomsScreen() {
         }
         setNotice(String(data.error));
         if (String(data.error).startsWith('Sign in')) {
-          setNeedsSignIn(true); setSnapshot(null); current.current = null;
+          setNeedsSignIn(true); setSnapshot(null); current.current = null; setGoal(''); setReport(null); setConsent(false);
+        } else if (String(data.error).includes('access has been revoked') || String(data.error).includes('temporarily unavailable')) {
+          setSnapshot(null); current.current = null; setGoal(''); setReport(null); setConsent(false);
         }
         return;
       }
@@ -179,7 +181,11 @@ export default function StudyRoomsScreen() {
       const { data, error } = await supabase.rpc('orbit_study_moderate', { p_report: id ?? null, p_decision: decision ?? null });
       if (error) throw error;
       setReports(Array.isArray(data) ? data : []);
-      if (decision === 'pause') { setConfirmPause(false); await act('state'); }
+      if (decision === 'pause') {
+        setConfirmPause(false);
+        const paused = current.current ? { ...current.current, enabled:false, session:null, peers:[], rooms:[], message:'Study rooms are temporarily unavailable.' } : null;
+        current.current=paused; setSnapshot(paused); setGoal(''); setReport(null); setNotice('Study rooms are temporarily unavailable.');
+      }
     } catch { setNotice('Could not load moderation queue.'); }
     finally { setModerating(false); }
   };
@@ -188,25 +194,25 @@ export default function StudyRoomsScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
     <View style={[styles.hero, panel]}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
-        <Text style={{ color: colors.emerald, fontSize: 12, fontWeight: '800' }}>ORBIT STUDY · PILOT</Text>
+        <Text style={{ color: colors.emerald, fontSize: 12, fontWeight: '800' }}>ORBIT STUDY</Text>
         <ShieldCheck size={22} color={colors.emerald} />
       </View>
       <Text style={[title, { fontSize: 30, lineHeight: 38 }]}>Study together, focus better.</Text>
-      <Text style={muted}>Quiet accountability rooms for MBBS, NEET PG and your next exam. No cameras, microphones, private messages or public profiles.</Text>
+      <Text style={muted}>Quiet accountability rooms for MBBS, NEET PG and your next exam. Sign in with Google and study with others. No cameras, microphones, private messages or public profiles.</Text>
       {snapshot?.premium ? <Text style={{ color: colors.emerald, fontWeight: '700' }}>Included with active ORBIT Premium · 2× focus rewards</Text> :
         snapshot?.trialEndsAt ? <Text style={{ color: colors.primary, fontWeight: '700' }}>{Date.parse(snapshot.trialEndsAt) > now ? 'Trial remaining: ' + durationText(Date.parse(snapshot.trialEndsAt) - now) : 'Your 3-day trial ended'}</Text> :
         <Text style={{ color: colors.primary, fontWeight: '700' }}>3-day free trial · no payment or card required</Text>}
       {needsSignIn ? button('Sign in with Google', () => {
-        void signInWithGoogle().then(() => act('state')).catch(() => setNotice('Sign-in was not completed.'));
+        void signInWithGoogle({ requireFreshOAuth: true }).then(() => act('state')).catch(() => setNotice('Sign-in was not completed.'));
       }, true) : !snapshot ? button(busy ? 'Connecting…' : stateWait ? `Connect in ${stateWait}s` : 'Connect to rooms', () => { void act('state'); }, true, busy || stateWait > 0) :
         snapshot.enabled && !snapshot.suspended && !snapshot.acceptedConduct ? <View style={{gap:10}}>
-        <Text style={muted}>Invitation-only pilot for adults aged 18+. Harassment, threats, sexual content, child sexual abuse and exploitation (CSAE), grooming, impersonation, spam and sharing personal or patient information are prohibited. Report unsafe behaviour. Your participation and reward check-ins are stored on ORBIT's server. No media or personal messages are collected.</Text>
-        <Touchable label="I confirm I am 18 or older and agree to the pilot conduct rules" role="checkbox" state={{checked:consent}} onPress={() => setConsent(!consent)} style={[styles.button,{borderColor:colors.border}]}>
+        <Text style={muted}>Open to verified Google users aged 18 or older. No invitation required. Harassment, threats, sexual content, child sexual abuse and exploitation (CSAE), grooming, impersonation, spam and sharing personal or patient information are prohibited. Report unsafe behaviour. Your participation and reward check-ins are stored on ORBIT's server. No media or personal messages are collected.</Text>
+        <Touchable label="I confirm I am 18 or older and agree to the study room conduct rules" role="checkbox" state={{checked:consent}} onPress={() => setConsent(!consent)} style={[styles.button,{borderColor:colors.border}]}>
           <Text style={{color:colors.text}}>{consent ? '✓' : '○'} I am 18+ and agree to the conduct rules</Text>
         </Touchable>
         {button('Accept and continue', () => { void act('accept'); },true,busy || !consent || actionWait > 0)}
       </View> : snapshot.enabled && !snapshot.suspended && !snapshot.trialEndsAt && !snapshot.premium ? button('Start 3-day trial', () => { void act('trial'); }, true, busy || actionWait > 0) :
-        !canJoin ? <Text style={muted}>{snapshot.suspended ? 'Room access suspended.' : !snapshot.enabled ? 'The pilot is not open yet.' : 'Access requires ORBIT Premium after your trial.'}</Text> : null}
+        !canJoin ? <Text style={muted}>{snapshot.suspended ? 'Room access suspended.' : !snapshot.enabled ? 'Study rooms are temporarily unavailable.' : 'Access requires ORBIT Premium after your trial.'}</Text> : null}
     </View>
     {(!!notice || rateWait > 0) && <View style={[styles.panel, panel]}>
       {!!notice && <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{notice}</Text>}
@@ -257,16 +263,17 @@ export default function StudyRoomsScreen() {
     </>}
     <View style={[styles.panel,panel]}>
       <View style={styles.row}><VideoOff size={24} color={colors.emerald}/><Text style={[title,{fontSize:17,flex:1}]}>Safety and video limits</Text></View>
-      <Text style={muted}>Video and microphone access are disabled on the server (0 call minutes). The pilot shares only temporary aliases and room occupancy. Rooms cap at 8 participants (32 across the pilot), expire when idle and accept limited reports. Do not share patient information or personal contact details.</Text>
+      <Text style={muted}>Video and microphone access are disabled on the server (0 call minutes). Study rooms share only temporary aliases and room occupancy. Rooms cap at 8 participants (32 across all rooms), expire when idle and accept limited reports. Do not share patient information or personal contact details.</Text>
       <Text style={muted}>Video, private rooms, public leaderboards and paid add-ons will require separate safety and billing reviews before release.</Text>
-      <Text style={muted}>Only adults in the approved cohort may join. Harassment, threats, sexual content, child sexual abuse and exploitation (CSAE), grooming, spam and impersonation are prohibited. Do not capture, record or distribute another participant’s information. Blocking and reporting are separate controls.</Text>
+      <Text style={muted}>Adults aged 18+ who accept the room rules may join. A Google login does not verify age. Harassment, threats, sexual content, child sexual abuse and exploitation (CSAE), grooming, spam and impersonation are prohibited. Do not capture, record or distribute another participant’s information. Blocking and reporting are separate controls.</Text>
       <Text style={muted}>After leaving a room, contact ORBIT support with the room, approximate session time and temporary alias. Do not send sensitive images, patient records or personal documents.</Text>
+      {button('Study room safety and privacy', () => { void Linking.openURL('https://www.orbitmbbs.site/study-room-safety').catch(() => setNotice('Visit orbitmbbs.site/study-room-safety.')); }, false, false)}
       {button('Contact study room safety support', () => { void Linking.openURL('mailto:Sabharivarshan111@gmail.com?subject=ORBIT%20Study%20safety%20concern').catch(() => setNotice('Contact ORBIT support at Sabharivarshan111@gmail.com.')); }, false, false)}
     </View>
     {isAdmin && <View style={[styles.panel,panel]}>
       <Text style={[title,{fontSize:17}]}>Moderator queue</Text>
       {button(moderating ? 'Loading…' : 'Refresh reports', () => { void moderate(); }, false, moderating)}
-      {button(confirmPause ? 'Confirm pause all study rooms' : 'Pause pilot', () => {
+      {button(confirmPause ? 'Confirm pause all study rooms' : 'Pause study rooms', () => {
         if (confirmPause) void moderate(undefined,'pause'); else setConfirmPause(true);
       }, false, moderating)}
       {confirmPause && button('Cancel pause', () => setConfirmPause(false), false, moderating)}

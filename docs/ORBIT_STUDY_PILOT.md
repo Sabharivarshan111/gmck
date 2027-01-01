@@ -117,3 +117,34 @@ Review independent audit privately with the app owner before changing them.
 
 - Live migration separates refresh and action budgets; keeps the shared 240/minute cap, invitation gate, trial records, zero media and capacity limits intact. Rollback-only synthetic SQL assertions passed for refresh/action independence, retry seconds, invite denial, and shared global cap; no fixtures remained.
 - Shared mobile/web UI handles explicit retry seconds and debounces lobby refreshes. A refresh cooldown does not disable room actions. No automated retries. Browser fixture now tests this contract. Existing Android installs receive the backend fix without an update, while the UI requires a new candidate.
+
+## Production self-service access — 1 January 2027
+
+Owner explicitly approved removing manual invitations. The preceding historical
+pilot instructions are superseded for camera-off, no-chat study rooms only.
+Verified Google OAuth sessions can enter the lobby, accept the 18+ conduct
+rules, start a once-per-account 72-hour trial, and join subject to existing
+limits. Existing consent, revocations, trial and reward records are retained.
+The legacy invited_users table now stores self-service consent and revocations
+without requiring pre-insertion. Google sign-in is not age verification;
+no minors may join. Google+email linked accounts can use their Google session,
+but password-only, anonymous, expired/revoked auth sessions, and non-Google
+sessions are rejected. Moderator operations require both Google OAuth and
+the existing admin role. Do not broadly alter ORBIT auth or billing.
+
+The public service remains capped at 32 concurrent seats, 8 per room, 240
+total admitted requests/minute with 96 lobby reads/minute and 144 non-session
+requests/minute, reserving 96 slots for token-bound active session actions.
+No camera/mic, recording, free text, DM, new payments, or Realtime subscriptions.
+No public Play release or media rollout is authorized by this implementation.
+The owner must assign trained moderation and child-safety escalation
+responsibility, verify the applicable Play Console declarations and actual
+account deletion process, and test the signed Android candidate on hardware
+before Play rollout. Google sign-in does not prove adult age. Load testing
+and provider-level bot/DDoS protection remain outstanding. Existing Play
+billing concerns remain separate and unchanged.
+
+Rollback-only SQL tests cover no invitation, fresh consent, Google+email
+linked accounts, rejection of password sessions, revocation, room capacity,
+rewards and global active-session reserve. Browser acceptance uses intercepted
+fixture requests; actual device and user OAuth testing remain distinct.
