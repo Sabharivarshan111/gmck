@@ -115,13 +115,21 @@ begin
   update orbit_study.accounts set trial_started_at=now()-interval '73 hours' where user_id=u;
   r:=public.orbit_study_action('join','deep');
   if r->'session'<>'null'::jsonb then raise exception 'expired trial allowed'; end if;
-  update orbit_study.accounts set requests=10,window_started_at=clock_timestamp() where user_id=u;
+  update orbit_study.accounts set requests=10,window_started_at=clock_timestamp(),
+    state_requests=0,state_window_started_at=clock_timestamp() where user_id=u;
   r:=public.orbit_study_action('state');
-  if r->>'error' not like 'Slow down%' then raise exception 'request cap failed'; end if;
-  update orbit_study.accounts set requests=0 where user_id=u;
+  if r->>'enabled' is distinct from 'true' then raise exception 'state blocked by action cap'; end if;
+  r:=public.orbit_study_action('join','deep');
+  if r->>'code' is distinct from 'action_rate_limited' or coalesce((r->>'retryAfterSeconds')::int,0) not between 1 and 60 then raise exception 'action cap failed'; end if;
+  update orbit_study.accounts set requests=0,state_requests=8,state_window_started_at=clock_timestamp() where user_id=u;
+  r:=public.orbit_study_action('state');
+  if r->>'code' is distinct from 'state_rate_limited' or coalesce((r->>'retryAfterSeconds')::int,0) not between 1 and 60 then raise exception 'state cap failed'; end if;
+  r:=public.orbit_study_action('accept');
+  if r->>'acceptedConduct' is distinct from 'true' then raise exception 'refresh cap blocked room action'; end if;
+  update orbit_study.accounts set state_requests=0 where user_id=u;
   update orbit_study.settings set admitted_requests=240,budget_started_at=clock_timestamp() where singleton;
   r:=public.orbit_study_action('state');
-  if r->>'error' not like 'Study rooms are busy%' then raise exception 'global budget failed'; end if;
+  if r->>'code' is distinct from 'global_rate_limited' or coalesce((r->>'retryAfterSeconds')::int,0) not between 1 and 60 then raise exception 'global budget failed'; end if;
   raise exception using errcode='PZ001',message='success: rollback all test fixtures';
 exception when sqlstate 'PZ001' then
   raise notice 'Study room backend assertions passed; fixtures rolled back.';

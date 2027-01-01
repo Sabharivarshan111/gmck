@@ -34,6 +34,7 @@ const rooms = ['pomodoro','deep','library','exam'].map(id => ({ id,count:0,capac
 let snap = { enabled:true, acceptedConduct:false, suspended:false, message:null,trialEndsAt:null,
   accessUntil:null,premium:false,xp:0,coins:0,focusMinutes:0,streak:0,minutesToday:0,rooms:[],session:null,peers:[],videoEnabled:false,maxVideoMinutes:0 };
 const calls = [];
+let rateLimitNextState = false;
 const fixturePeers = [{ token:'00000000-0000-4000-8000-000000000094',name:'Student TEST1' },
   { token:'00000000-0000-4000-8000-000000000095',name:'Student TEST2' }];
 const context = await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
@@ -52,6 +53,10 @@ await context.route('**/*',async route=>{
   if(url.pathname==='/auth/v1/user')return fulfill(account);
   if(url.pathname==='/rest/v1/rpc/orbit_study_action'){
     const body=req.postDataJSON(); calls.push(body);
+    if (body.p_action === 'state' && rateLimitNextState) {
+      rateLimitNextState = false;
+      return fulfill({error:'Room refresh limit reached. Please wait a moment.',code:'state_rate_limited',retryAfterSeconds:4});
+    }
     // The screen must never upload its private goal or arbitrary personal text.
     assert(Object.keys(body).every(k=>['p_action','p_room','p_session','p_target','p_reason'].includes(k)));
     if(body.p_action==='accept'){snap.acceptedConduct=true;}
@@ -149,10 +154,21 @@ try {
   assert(!JSON.stringify(calls).includes('revise anatomy'));
   assert.deepEqual(errors,[]);
   await page.screenshot({path:path.join(out,'study-rooms-reward.png'),fullPage:true});
+  // A refresh cooldown must not prevent a room action or spam the RPC.
+  rateLimitNextState = true;
+  await page.getByLabel('Refresh',{exact:true}).click();
+  await page.getByText(/Try again in \d+s/).waitFor();
+  const cooling = page.getByLabel(/^Refresh in \d+s$/);
+  assert.equal(await cooling.getAttribute('aria-disabled'),'true');
+  assert.notEqual(await page.getByLabel('Join room',{exact:true}).first().getAttribute('aria-disabled'),'true');
+  const beforeCooldown = calls.length;
+  await page.waitForTimeout(500);
+  assert.equal(calls.length,beforeCooldown,'Cooldown must not cause automatic retry spam');
+  await page.getByLabel('Refresh',{exact:true}).waitFor({timeout:10000});
   // Real UI must fail closed when a paused snapshot is returned by the server.
   snap={...snap,enabled:false,acceptedConduct:false,accessUntil:null,rooms:[],session:null,peers:[],message:'The room pilot is temporarily closed.'};
   await page.getByLabel('Refresh',{exact:true}).click();
   await page.getByText('The pilot is not open yet.',{exact:true}).waitFor();
   assert.equal(await page.getByLabel('Join room',{exact:true}).first().getAttribute('aria-disabled'),'true');
-  console.log('PASS: Home and Pomodoro native-web navigation, no lobby polling from Home, direct Study Rooms route, explicit consent, trial, room join, goal stays local, block, report, completion, rewards, and pause denial; all external requests intercepted.');
+  console.log('PASS: Home and Pomodoro native-web navigation, no lobby polling from Home, direct Study Rooms route, explicit consent, trial, room join, goal stays local, block, report, completion, rewards, cooldown and pause denial; all external requests intercepted.');
 } finally {await browser.close();await new Promise(r=>server.close(r));}

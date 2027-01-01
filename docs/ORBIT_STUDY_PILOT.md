@@ -22,8 +22,8 @@ the device and concurrency tests pass, and the owner assigns a moderator.
   collection, new entitlement rows or paid provider calls.
 - Four fixed rooms, 8 per room, 32 concurrent globally; one session per account,
   25/50-minute timer, 95-second inactivity expiry, 16 joins and 240 rewarded
-  minutes per India-calendar day, 30-second join cooldown, 10 requests/minute
-  per account, 240 admitted actions/minute across the pilot.
+  minutes per India-calendar day, 30-second join cooldown, 8 lobby refreshes/minute and 10 room actions/minute
+  per account, 240 admitted requests/minute across the pilot.
 - One foreground heartbeat every 60 seconds; no lobby poll, no media streams,
   no public broadcast or arbitrary text. At 32 continuously active seats the
   expected heartbeat rate is 32/minute (about 0.53/s), or 1.38M/month at 24/7
@@ -112,3 +112,8 @@ Review independent audit privately with the app owner before changing them.
   Console declarations on submission; no guarantee of review approval.
 - Existing global solo-focus presence remains a separate privacy risk;
   migrate to aggregate-only reads compatibly before opening rooms broadly.
+
+## Rate-limit repair (1 January 2027)
+
+- Live migration separates refresh and action budgets; keeps the shared 240/minute cap, invitation gate, trial records, zero media and capacity limits intact. Rollback-only synthetic SQL assertions passed for refresh/action independence, retry seconds, invite denial, and shared global cap; no fixtures remained.
+- Shared mobile/web UI handles explicit retry seconds and debounces lobby refreshes. A refresh cooldown does not disable room actions. No automated retries. Browser fixture now tests this contract. Existing Android installs receive the backend fix without an update, while the UI requires a new candidate.

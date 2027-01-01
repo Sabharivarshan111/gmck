@@ -55,9 +55,16 @@ export default function StudyRoomsScreen() {
   const pending = useRef(false);
   const owner = useRef<string | null>(null);
   const epoch = useRef(0);
+  const rateUntil = useRef({ state: 0, action: 0, global: 0 });
+  const lastStateAt = useRef(0);
 
   const act = useCallback(async (action: string, opts: { room?: RoomId; target?: string; reason?: string } = {}) => {
     if (pending.current || !active.current) return;
+    const kind = action === 'state' ? 'state' : 'action';
+    const requestedAt = Date.now();
+    if (requestedAt < Math.max(rateUntil.current[kind], rateUntil.current.global)) return;
+    if (kind === 'state' && current.current && requestedAt - lastStateAt.current < 2000) return;
+    if (kind === 'state') lastStateAt.current = requestedAt;
     pending.current = true;
     const generation = epoch.current;
     const session = current.current?.session;
@@ -71,6 +78,10 @@ export default function StudyRoomsScreen() {
           setNotice('Sign in to join real study rooms.');
         }
         return;
+      }
+      if (owner.current && owner.current !== uid) {
+        rateUntil.current = { state: 0, action: 0, global: 0 };
+        lastStateAt.current = 0;
       }
       owner.current = uid;
       const { data, error } = await supabase.rpc('orbit_study_action', {
@@ -86,6 +97,11 @@ export default function StudyRoomsScreen() {
         return;
       }
       if (data?.error) {
+        const scope = data.code === 'state_rate_limited' ? 'state' : data.code === 'action_rate_limited' ? 'action' : data.code === 'global_rate_limited' ? 'global' : null;
+        if (scope && Number.isFinite(data.retryAfterSeconds)) {
+          rateUntil.current[scope] = Date.now() + Math.min(60, Math.max(1, data.retryAfterSeconds)) * 1000;
+          setNow(Date.now() + clockOffset.current);
+        }
         setNotice(String(data.error));
         if (String(data.error).startsWith('Sign in')) {
           setNeedsSignIn(true); setSnapshot(null); current.current = null;
@@ -114,7 +130,7 @@ export default function StudyRoomsScreen() {
     void act('state');
     const auth = supabase.auth.onAuthStateChange((_event, session) => {
       if (owner.current && owner.current !== session?.user.id) {
-        epoch.current += 1; current.current = null; setSnapshot(null); setGoal(''); setReport(null); setConsent(false); setNotice('Account changed. Refresh rooms.');
+        epoch.current += 1; current.current = null; rateUntil.current = { state: 0, action: 0, global: 0 }; lastStateAt.current = 0; setSnapshot(null); setGoal(''); setReport(null); setConsent(false); setNotice('Account changed. Refresh rooms.');
       }
     });
     const tick = setInterval(() => setNow(Date.now() + clockOffset.current), 1000);
@@ -148,6 +164,11 @@ export default function StudyRoomsScreen() {
   const panel = { backgroundColor: colors.card, borderColor: colors.border };
   const title = { color: colors.text, fontWeight: '800' as const };
   const muted = { color: colors.textMuted, fontSize: 13, lineHeight: 20 };
+  const localNow = Date.now();
+  const secondsUntil = (until: number) => Math.max(0, Math.ceil((until - localNow) / 1000));
+  const stateWait = secondsUntil(Math.max(rateUntil.current.state, rateUntil.current.global, snapshot ? lastStateAt.current + 2000 : 0));
+  const actionWait = secondsUntil(Math.max(rateUntil.current.action, rateUntil.current.global));
+  const rateWait = secondsUntil(Math.max(rateUntil.current.state, rateUntil.current.action, rateUntil.current.global));
   const session = snapshot?.session;
   const canJoin = !!snapshot?.enabled && !!snapshot.acceptedConduct && !snapshot.suspended && !!snapshot.accessUntil && Date.parse(snapshot.accessUntil) > now;
   const remaining = session ? Date.parse(session.endsAt) - now : 0;
@@ -177,17 +198,20 @@ export default function StudyRoomsScreen() {
         <Text style={{ color: colors.primary, fontWeight: '700' }}>3-day free trial · no payment or card required</Text>}
       {needsSignIn ? button('Sign in with Google', () => {
         void signInWithGoogle().then(() => act('state')).catch(() => setNotice('Sign-in was not completed.'));
-      }, true) : !snapshot ? button(busy ? 'Connecting…' : 'Connect to rooms', () => { void act('state'); }, true) :
+      }, true) : !snapshot ? button(busy ? 'Connecting…' : stateWait ? `Connect in ${stateWait}s` : 'Connect to rooms', () => { void act('state'); }, true, busy || stateWait > 0) :
         snapshot.enabled && !snapshot.suspended && !snapshot.acceptedConduct ? <View style={{gap:10}}>
         <Text style={muted}>Invitation-only pilot for adults aged 18+. Harassment, threats, sexual content, child sexual abuse and exploitation (CSAE), grooming, impersonation, spam and sharing personal or patient information are prohibited. Report unsafe behaviour. Your participation and reward check-ins are stored on ORBIT's server. No media or personal messages are collected.</Text>
         <Touchable label="I confirm I am 18 or older and agree to the pilot conduct rules" role="checkbox" state={{checked:consent}} onPress={() => setConsent(!consent)} style={[styles.button,{borderColor:colors.border}]}>
           <Text style={{color:colors.text}}>{consent ? '✓' : '○'} I am 18+ and agree to the conduct rules</Text>
         </Touchable>
-        {button('Accept and continue', () => { void act('accept'); },true,busy || !consent)}
-      </View> : snapshot.enabled && !snapshot.suspended && !snapshot.trialEndsAt && !snapshot.premium ? button('Start 3-day trial', () => { void act('trial'); }, true) :
+        {button('Accept and continue', () => { void act('accept'); },true,busy || !consent || actionWait > 0)}
+      </View> : snapshot.enabled && !snapshot.suspended && !snapshot.trialEndsAt && !snapshot.premium ? button('Start 3-day trial', () => { void act('trial'); }, true, busy || actionWait > 0) :
         !canJoin ? <Text style={muted}>{snapshot.suspended ? 'Room access suspended.' : !snapshot.enabled ? 'The pilot is not open yet.' : 'Access requires ORBIT Premium after your trial.'}</Text> : null}
     </View>
-    {!!notice && <View style={[styles.panel, panel]}><Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{notice}</Text></View>}
+    {(!!notice || rateWait > 0) && <View style={[styles.panel, panel]}>
+      {!!notice && <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{notice}</Text>}
+      {rateWait > 0 && <Text style={muted}>Try again in {rateWait}s. {stateWait > 0 && actionWait === 0 ? 'Room actions remain available.' : 'Your trial and focus record are safe.'}</Text>}
+    </View>}
     {snapshot && <View style={[styles.panel, panel]}>
       <Text style={[title, { fontSize: 17 }]}>Your focus record</Text>
       <View style={styles.stats}>
@@ -202,32 +226,32 @@ export default function StudyRoomsScreen() {
       <Text style={muted}>{remaining > 0 ? 'Keep this screen open. Your timer will check in once per minute.' : 'Confirm your completed focus session, then take a break.'}</Text>
       <TextInput maxLength={120} value={goal} onChangeText={setGoal} placeholder="Private goal for this session" placeholderTextColor={colors.textMuted}
         accessibilityLabel="Private study goal" style={[styles.input,{color:colors.text,borderColor:colors.border}]} />
-      {remaining <= 0 && button('Complete focus & claim rewards', () => { Keyboard.dismiss(); void act('checkin'); }, true)}
-      {button('Leave room', () => { Keyboard.dismiss(); void act('leave'); setGoal(''); setReport(null); })}
+      {remaining <= 0 && button('Complete focus & claim rewards', () => { Keyboard.dismiss(); void act('checkin'); }, true, busy || actionWait > 0)}
+      {button('Leave room', () => { Keyboard.dismiss(); void act('leave'); setGoal(''); setReport(null); }, false, busy || actionWait > 0)}
       <Text style={[title,{fontSize:16}]}>{snapshot?.peers.length ?? 0} other visible participants</Text>
       <Text style={muted}>Aliases reset between sessions. No personal information is shared.</Text>
       {snapshot?.peers.map(peer => <View key={peer.token} style={[styles.peer,{borderColor:colors.border}]}>
         <Users size={18} color={colors.emerald}/><Text style={[title,{flex:1}]}>{peer.name}</Text>
-        {button('Block', () => { void act('block',{target:peer.token}); })}
+        {button('Block', () => { void act('block',{target:peer.token}); }, false, busy || actionWait > 0)}
         {button('Report', () => setReport(peer))}
       </View>)}
       {report && <View style={[styles.panel,{borderColor:colors.border}]}>
         <Text style={title}>Report {report.name}</Text>
         <Text style={muted}>A report hides this participant and goes to a human moderator.</Text>
-        {(['unsafe','disruption','spam','other'] as const).map(reason => <View key={reason}>{button(reason, () => { void act('report',{ target:report.token,reason }); setReport(null); })}</View>)}
+        {(['unsafe','disruption','spam','other'] as const).map(reason => <View key={reason}>{button(reason, () => { void act('report',{ target:report.token,reason }); setReport(null); }, false, busy || actionWait > 0)}</View>)}
         {button('Cancel', () => setReport(null))}
       </View>}
     </View> : <>
       <View style={[styles.row,{justifyContent:'space-between'}]}>
         <Text style={[title,{fontSize:22}]}>Choose your room</Text>
-        {button('Refresh', () => { void act('state'); })}
+        {button(stateWait ? `Refresh in ${stateWait}s` : 'Refresh', () => { void act('state'); }, false, busy || stateWait > 0)}
       </View>
       {ROOMS.map(({id,name,detail,Icon}) => {
         const count = snapshot?.rooms.find(r => r.id === id);
         return <View key={id} style={[styles.panel,panel]}>
           <View style={styles.row}><Icon size={24} color={colors.emerald}/><View style={{flex:1}}><Text style={[title,{fontSize:18}]}>{name}</Text><Text style={muted}>{detail}</Text></View>
             <Text style={{color:colors.textMuted}}>{count ? count.count + '/' + count.capacity : '—'}</Text></View>
-          {button(count && count.count >= count.capacity ? 'Room full' : 'Join room', () => { void act('join',{room:id}); }, true, busy || !canJoin || !count || count.count >= count.capacity)}
+          {button(count && count.count >= count.capacity ? 'Room full' : 'Join room', () => { void act('join',{room:id}); }, true, busy || actionWait > 0 || !canJoin || !count || count.count >= count.capacity)}
         </View>;
       })}
     </>}
