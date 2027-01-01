@@ -1,0 +1,74 @@
+name: Android home screenshot evidence
+on:
+  push:
+    branches: [codex/orbit-android-home-screenshots-20270101]
+    paths: ['.github/workflows/orbit-android-home-evidence.yml', 'mobile/scripts/orbit_home_screenshot.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: orbit-internal-apk
+          path: downloaded-apk
+          run-id: 53082307992
+          github-token: ${{ github.token }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Screenshot exact signed Android APK with local demo profile
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_7
+          emulator-boot-timeout: 360
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: python3 mobile/scripts/orbit_home_screenshot.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orbit-android-native-home
+          path: artifacts/android-home/*.png
+          if-no-files-found: warn
+  android-layout-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - run: npm ci --legacy-peer-deps
+      - run: npm ci --legacy-peer-deps
+        working-directory: mobile
+      - run: node mobile/node_modules/playwright-core/cli.js install --with-deps chromium
+      - name: Enable only the Android-only arcade launcher in the isolated screen renderer
+        run: |
+          printf 'export const launchArcade = () => {};\n' > mobile/src/screens/arcade/launch.ts
+      - run: npm run web:build
+        working-directory: mobile
+      - name: Capture home and shortcut arrangement, isolated fixture
+        run: |
+          node mobile/web/android-home-preview.mjs
+        env:
+          ORBIT_EVIDENCE_DIR: ${{ runner.temp }}/orbit-android-layout
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orbit-android-layout-preview
+          path: ${{ runner.temp }}/orbit-android-layout/*.png
+          if-no-files-found: warn
