@@ -8,6 +8,11 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/Text';
+import { useNavigation } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import type { RootTabParamList } from '@/navigation/types';
+import { useProfile } from '@/hooks/useProfile';
+import { CommunityGroupSheet, CommunityStudyRow, StudyRoomEntry, useWhatsAppCommunity } from '@/components/StudyRoomEntryCards';
 import { KeyboardSafe } from '@/components/KeyboardSafe';
 import { Touchable } from '@/components/Touchable';
 import { PomodoroSettingsSheet } from '@/components/PomodoroSettingsSheet';
@@ -42,6 +47,12 @@ export default function TimerScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const timer = usePomodoro();
+  const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList, 'Timer'>>();
+  const { year } = useProfile();
+  const community = useWhatsAppCommunity(year);
+  const openStudyRooms = useCallback(() => {
+    navigation.navigate('Home', { screen: 'StudyRooms', initial: false });
+  }, [navigation]);
   const { onlineCount } = useOnlinePresence(timer.isRunning, timer.remaining);
   /**
    * The exam, if one is set. Read here rather than passed down because the
@@ -421,6 +432,12 @@ export default function TimerScreen() {
         <View style={[styles.presenceDot, { backgroundColor: colors.green }]} />
       </View>
 
+      <View style={styles.studyEntries}>
+        <StudyRoomEntry onPress={openStudyRooms} />
+        <CommunityStudyRow onCommunity={community.open} onStudy={openStudyRooms} subtitle={community.subtitle} />
+      </View>
+      <CommunityGroupSheet {...community} />
+
       {/* Stats */}
       {/* Above the stats, below the controls: the reason you are running a
           timer at all belongs next to the timer, and it is the one number here
@@ -783,6 +800,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  studyEntries: { gap: 10, marginTop: 12 },
   presence: {
     flexDirection: 'row',
     alignItems: 'center',

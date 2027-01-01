@@ -1,0 +1,44 @@
+name: ORBIT Study browser acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/orbit-study-pilot-20261231]
+    paths:
+      - 'mobile/src/screens/StudyRoomsScreen.tsx'
+      - 'mobile/src/screens/HomeScreen.tsx'
+      - 'mobile/src/screens/TimerScreen.tsx'
+      - 'mobile/src/components/StudyRoomEntryCards.tsx'
+      - 'mobile/web/**'
+      - '.github/workflows/orbit-study-web-check.yml'
+concurrency:
+  group: orbit-study-web-check-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - run: npm ci --legacy-peer-deps
+      - run: npm ci --legacy-peer-deps
+        working-directory: mobile
+      - run: node mobile/node_modules/playwright-core/cli.js install --with-deps chromium
+      - run: npm run web:build
+        working-directory: mobile
+      - run: node mobile/web/study-rooms-check.mjs
+        env:
+          ORBIT_EVIDENCE_DIR: ${{ runner.temp }}/orbit-study-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orbit-study-browser-evidence
+          path: ${{ runner.temp }}/orbit-study-evidence

@@ -16,7 +16,7 @@ export async function completeBrowserAuth() {
     await retryGuestMerge();
   }
 }
-export async function signInWithGoogle() {
+export async function signInWithGoogle(_options: { requireFreshOAuth?: boolean } = {}) {
   if (await isCurrentUserAnonymous()) await rememberGuestSession();
   const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/`, skipBrowserRedirect: true } });
   if (error) throw error;

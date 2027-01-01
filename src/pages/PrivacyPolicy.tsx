@@ -93,7 +93,11 @@ const PrivacyPolicy = () => {
           </section>
           
           <section>
-            <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">8. Account Deletion</h2>
+            <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">8. Study Room Privacy</h2>
+            <p>ORBIT Study provides camera-off study rooms to verified Google users aged 18 or older who accept the room rules. No manual invitation is required. We store consent, account-linked trial and focus records, temporary participant aliases, blocks and reports; private goals remain on your device. Review the <a href="/study-room-safety" className="text-primary hover:underline">study room safety standards and data handling</a> before participating.</p>
+          </section>
+          <section>
+            <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">9. Account Deletion</h2>
             <p>
               You can request deletion of your ORBIT account and associated personal data without
               installing the app or signing in. Visit our{' '}
@@ -105,7 +109,7 @@ const PrivacyPolicy = () => {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">9. Contact Us</h2>
+            <h2 className="text-2xl font-semibold text-foreground mt-8 mb-4">10. Contact Us</h2>
             <p>
               If you have questions about this Privacy Policy, please contact us through our{' '}
               <a href="https://www.instagram.com/_varshann_s?igsh=MW9wdXozOW5yeDRydA==" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">

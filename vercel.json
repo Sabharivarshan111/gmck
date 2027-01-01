@@ -19,6 +19,10 @@
   ],
   "rewrites": [
     {
+      "source": "/study-room-safety",
+      "destination": "/study-room-safety.html"
+    },
+    {
       "source": "/delete-account",
       "destination": "/delete-account.html"
     },
@@ -32,6 +36,10 @@
     },
     {
       "source": "/unlock",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study-rooms",
       "destination": "/index.html"
     },
     {

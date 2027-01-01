@@ -2705,3 +2705,66 @@ Owner can paste the live URL into Delete account URL, select OAuth, and submit t
 
 ### DO NOT
 Do not claim automated deletion or a 90-day policy. Do not use old release-1051 to claim the new native menu is present; release-1053 includes it. Do not repeat the completed build unnecessarily. Google Play publication has not been claimed.
+
+## 2026-12-31 — ORBIT Study safety-first pilot candidate
+
+- Added shared Study Rooms screen/navigation, /study-rooms web route, closed
+  private-schema Supabase pilot, trial and reward RPCs, invitation/Google-only
+  conduct gate, moderator queue/kill switch, bounded retention, SQL rollback
+  assertions. Five study migrations applied separately to existing project,
+  feature disabled; do not open before audit gates and device/load tests.
+- Independent Lovable read-only audit completed; review privately with owner.
+  Existing app-wide authentication/privacy issues require separate regression-
+  tested remediation. No existing billing changed, no media service configured,
+  no real video tokens, no Play submission, no app release row. Version remains
+  owner-pinned 38. See docs/ORBIT_STUDY_PILOT.md.
+- Next: verify preview and internal APK, approve adult invite cohort with
+  moderator and safety/privacy review, load test caps, correct existing audit
+  blockers before activating. Video requires a separate SFU/media safety gate.
+
+## 2026-12-31 — ORBIT Study keyboard and focus clock follow-up
+
+### DONE
+First Vercel preview READY. Internal Android #824 failed the existing keyboard
+check after typecheck. Wrapped StudyRoomsScreen in the actual KeyboardSafe
+primitive, dismissed IME on completion/leave, reset private local state on
+account changes. Local keyboard check (32 input files), mobile TypeScript,
+focused lint and native-web production build pass. Sixth migration
+20261231175000 corrects cumulative elapsed focus time without lowering idle,
+rate, trial or reward caps; expanded live rollback-only SQL passes, 0 synthetic
+accounts/invites/sessions left and kill switch false. No existing app access
+policies, subscriptions or billing changes.
+
+### HALF-DONE
+Corrected candidate needs new signed internal APK CI and Vercel preview. New
+isolated browser acceptance harness + workflow; local chromium executable was
+missing, so browser suite, screenshots and physical Android are unverified.
+
+### NEXT
+Read corrected candidate's CI and browser evidence, then device/concurrent-load
+acceptance and separate account privacy remediation. Owner to approve adult
+invite cohort and named moderator before enabling. Actual video requires
+provider-side limits, safety and billing review.
+
+### DO NOT
+Do not treat web fixture RPCs as live sessions; do not bypass keyboard guard,
+enable production rooms, video, or payment, change version 38, merge to
+main, or upload to Play while launch gates remain.
+
+### ORBIT Study native entry design and Play audit (2026-12-31)
+Prior candidate Android internal run 52966358774 and browser run 52966358792
+both succeeded. User supplied Home and Timer mockups. In the next candidate
+the Home Ask AI shortcut is restored, WhatsApp and group study are paired,
+and both Home and Timer use the same native room route. No home room polls
+or artificial counter. Owner clarified on 2027-01-01 that existing Premium checkout must be preserved. Prior native checkout change is reverted; web adapter and existing Premium remain unchanged. Public safety standards draft,
+native conduct and support, and acceptance checks expanded. Pilot remains
+OFF, no video, no launch, no pricing or production data changes. See
+docs/ORBIT_STUDY_PILOT.md for Play declarations and operational gates.
+
+
+## 2027 Android home shortcuts
+Merged the Arcade and Study candidate layouts. Full-width WhatsApp, native Android Arcade and Study Room below. No game entry on web. The timer shortcut is preserved. A mocked bridge test verified routing and all nine library IDs. Physical device, Play Asset Delivery and game execution still need testing. No production rollout.
+
+
+### 2027-01-01 — Study room join/session reliability
+Live migration 20270101032008_orbit_study_session_reliability applied after rollback-only assertions and re-tested against the applied function. A normal Google OAuth user can join, re-read the active session, retry a same-room join idempotently, heartbeat after 40 seconds (older clients), leave and rejoin after cooldown; early duplicate heartbeats earn nothing, and idle expiry remains 95 seconds. Zero test users persisted; anon execute denied, authenticated execute allowed. Shared screen schedules heartbeats using server lastSeenAt (55s target, 5s local scheduler without lobby RPCs), does not send leave on navigation/late responses, restores authoritative session after returning, places the active timer at the top, and displays server join cooldown. No invitations introduced, no account-specific overrides, no changes to capacity, total request budgets, reward cap, existing subscriptions, billing, video or moderation controls. Browser regression exercises resume, heartbeat, explicit leave and cooldown using isolated mock requests. Native hardware/Play rollout remain separate.

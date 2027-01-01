@@ -38,7 +38,7 @@ export default defineConfig({
       transform(code, id) {
         const original = code;
         code = transformWebsitePremium(code, id, path.resolve(__dirname, 'VaultAccess.tsx'));
-        if (id.endsWith('/mobile/App.tsx')) return code.replace('<NavigationContainer', `<NavigationContainer linking={{ prefixes: [], config: { screens: { Home: { screens: { HomeMain: '', BrowseHome: 'browse/:year?', BrowseNode: { path: 'browse/:year/:path', parse: { path: value => value.split(',') }, stringify: { path: value => value.join(',') } } } }, Notes: 'notes', Timer: 'timer', AskAI: 'ask-ai', Progress: 'progress' } } }}`);
+        if (id.endsWith('/mobile/App.tsx')) return code.replace('<NavigationContainer', `<NavigationContainer linking={{ prefixes: [], config: { screens: { Home: { initialRouteName: 'HomeMain', screens: { HomeMain: '', StudyRooms: 'study-rooms', BrowseHome: 'browse/:year?', BrowseNode: { path: 'browse/:year/:path', parse: { path: value => value.split(',') }, stringify: { path: value => value.join(',') } } } }, Notes: 'notes', Timer: 'timer', AskAI: 'ask-ai', Progress: 'progress' } } }}`);
         if (id.endsWith('/mobile/src/components/Text.tsx')) return "import { renderEmoji } from '" + path.resolve(__dirname, 'adapters/emoji.tsx') + "';\n" + code.replace('{...rest}', '{...rest} children={renderEmoji(rest.children)}');
         if (id.endsWith('/mobile/src/theme/typography.ts')) return code.replace("default: undefined", "default: 'Roboto Variable, Apple Color Emoji, Segoe UI Emoji, sans-serif'");
         if (id.endsWith('/mobile/src/lib/supabase.ts')) return code.replace('detectSessionInUrl: false', 'detectSessionInUrl: true');

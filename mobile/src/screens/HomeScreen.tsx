@@ -24,6 +24,7 @@ import { GuestAccountUpgrade } from '@/components/GuestAccountUpgrade';
 import { availableBankUniversity } from '@/lib/kuhsAvailability';
 import { ThemeMenu, type Anchor } from '@/components/ThemeMenu';
 import { HomeMenuSheet } from '@/components/HomeMenuSheet';
+import { CommunityGroupSheet, CommunityStudyRow, useWhatsAppCommunity } from '@/components/StudyRoomEntryCards';
 import { premiumExpiresAt } from '@/lib/premium';
 import { presetByKey } from '@/theme/presets';
 import { ThemeEditor } from '@/components/ThemeEditor';
@@ -47,14 +48,13 @@ import {
   Flame,
   ImagePlus,
   Menu,
-  MessageCircle,
   Moon,
   Search,
-  Sparkles,
   Sun,
   Timer as TimerIcon,
   TrendingUp,
   Trophy,
+  Sparkles,
   SlidersHorizontal,
   X,
 } from 'lucide-react-native';
@@ -76,12 +76,7 @@ import {
 import { useCountDone } from '@/hooks/useProgress';
 import { useProfile } from '@/hooks/useProfile';
 import { KEY_TO_YEAR } from '@/lib/profile';
-import {
-  groupUrl,
-  groupsForYear,
-  YEAR_LABEL as WHATSAPP_YEAR_LABEL,
-  type WhatsAppGroup,
-} from '@shared/whatsappGroups';
+
 import { formatFocusTime, readFocusSummary, type FocusSummary } from '@/lib/focusStats';
 import { readLastQuestion, type LastQuestion } from '@/lib/homeResume';
 import { createDailyCard, localStudyDate, saveDailyAnswer, type DailyCard, type DailyKind } from '@/lib/dailyStudy';
@@ -207,15 +202,6 @@ export default function HomeScreen({ initialEditing = false }: { initialEditing?
   const [cardUploadError, setCardUploadError] = useState<string | null>(null);
 
   const [slide, setSlide] = useState(0);
-  /**
-   * Which WhatsApp groups to offer, when a year has more than one.
-   *
-   * Final year has two — the batch sitting the exam, and the 2023 question-bank
-   * group — and a reader is plausibly in either, so the app asks. Every other
-   * year has exactly one and opens it without a detour: a sheet listing a
-   * single choice is a tap nobody asked for.
-   */
-  const [groupChoice, setGroupChoice] = useState<WhatsAppGroup[] | null>(null);
   const [focus, setFocus] = useState<FocusSummary>({ total: 0, today: 0, sessions: 0 });
   const [lastQuestion, setLastQuestion] = useState<LastQuestion | null>(null);
   const [dailyCards, setDailyCards] = useState<Partial<Record<DailyKind, DailyCard>>>({});
@@ -349,24 +335,9 @@ export default function HomeScreen({ initialEditing = false }: { initialEditing?
    * on which groups a reader is offered.
    */
   const shortYear = KEY_TO_YEAR[year];
-  const groups = useMemo(() => groupsForYear(shortYear), [shortYear]);
-
-  /**
-   * Open the year's group, or ask which one when the year has several.
-   *
-   * `openURL` is given the plain invite link. `chat.whatsapp.com` is a verified
-   * Android App Link, so WhatsApp takes it directly when installed and the
-   * browser takes it when not — both correct. The old code opened
-   * `https://chat.whatsapp.com/` with no code on it at all, which is why this
-   * never joined anything.
-   */
-  const openCommunity = useCallback(() => {
-    if (groups.length > 1) {
-      setGroupChoice(groups);
-      return;
-    }
-    Linking.openURL(groupUrl(groups[0])).catch(() => {});
-  }, [groups]);
+  const community = useWhatsAppCommunity(shortYear);
+  const openCommunity = community.open;
+  const openStudyRooms = useCallback(() => navigation.navigate('StudyRooms'), [navigation]);
 
   const subjects = useMemo(
     () =>
@@ -735,52 +706,10 @@ export default function HomeScreen({ initialEditing = false }: { initialEditing?
               </>
             ),
             whatsapp: (
-              <>
-            {/* WhatsApp community */}
-            <Touchable
-              onPress={openCommunity}
-              label="Join our WhatsApp community"
-              hint="Opens WhatsApp"
-              scaleTo={0.985}
-              style={[
-                styles.whatsapp,
-                heights.whatsapp > 1 && styles.grow,
-                {
-                  borderColor: withAlpha(colors.green, 0.3),
-                  backgroundColor: withAlpha(colors.green, 0.05),
-                  paddingHorizontal: scales.whatsapp < 0.75 ? 12 : 16,
-                  paddingVertical: scales.whatsapp < 0.75 ? 8 : 12,
-                },
-              ]}>
-              <View
-                style={[
-                  styles.whatsappIcon,
-                  { backgroundColor: withAlpha(colors.green, 0.15) },
-                  scales.whatsapp < 0.75 && { width: 26, height: 26, borderRadius: 13 },
-                ]}>
-                <MessageCircle size={scales.whatsapp < 0.75 ? 14 : 16} color={colors.green} />
+              <View style={[styles.communityBlock, heights.whatsapp > 1 && styles.grow]}>
+                <CommunityStudyRow onCommunity={openCommunity} onStudy={openStudyRooms}
+                  subtitle={community.subtitle} compact={scales.whatsapp < COMPACT_BELOW} />
               </View>
-              <View style={styles.whatsappBody}>
-                <Text
-                  style={[
-                    styles.whatsappTitle,
-                    { color: colors.text },
-                    scales.whatsapp < 0.75 && { fontSize: 13 },
-                  ]}
-                  numberOfLines={1}>
-                  Join our WhatsApp community
-                </Text>
-                {scales.whatsapp < 0.85 ? null : (
-                  <Text style={[styles.whatsappSub, { color: colors.textMuted }]}>
-                    {groups.length > 1
-                      ? `${groups.length} ${WHATSAPP_YEAR_LABEL[shortYear]} groups — pick one`
-                      : groups[0].blurb}
-                  </Text>
-                )}
-              </View>
-              <Text style={[styles.whatsappJoin, { color: colors.green }]}>Join</Text>
-            </Touchable>
-              </>
             ),
             subjects: (
               <>
@@ -1028,6 +957,7 @@ export default function HomeScreen({ initialEditing = false }: { initialEditing?
         onSettings={() => setSettingsOpen(true)}
         onThemes={() => setThemeOpen(true)}
         onCommunity={openCommunity}
+        onStudyRooms={() => navigation.navigate('StudyRooms')}
         adFreeUntil={premiumExpiresAt()?.slice(0, 10) ?? null}
         onRemoveAds={() => setSettingsOpen(true)}
       />
@@ -1050,58 +980,7 @@ export default function HomeScreen({ initialEditing = false }: { initialEditing?
         }}
       />
 
-      {/*
-        Which community group, when the year has more than one.
-
-        Only final year does, and only because it genuinely has two — the batch
-        sitting the exam and the 2023 question-bank group. Naming both and
-        saying who each is for is the whole point: picking one for the reader
-        would send half of them to the wrong room.
-      */}
-      <Sheet
-        visible={groupChoice !== null}
-        onClose={() => setGroupChoice(null)}
-        title="Join the community">
-        <View style={{ gap: space.sm, paddingBottom: space.md }}>
-          <Text style={{ color: colors.textMuted, fontSize: 13, marginBottom: space.xs }}>
-            {WHATSAPP_YEAR_LABEL[shortYear]} has two groups. Open whichever is yours — you can
-            join both.
-          </Text>
-          {(groupChoice ?? []).map(group => (
-            <Touchable
-              key={group.code}
-              label={`Open ${group.name} on WhatsApp`}
-              hint={group.blurb}
-              onPress={() => {
-                setGroupChoice(null);
-                Linking.openURL(groupUrl(group)).catch(() => {});
-              }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-                borderWidth: 1,
-                borderColor: withAlpha(colors.green, 0.3),
-                backgroundColor: withAlpha(colors.green, 0.05),
-                borderRadius: radius.lg,
-                paddingHorizontal: space.md,
-                paddingVertical: space.sm,
-              }}>
-              <View
-                style={[styles.whatsappIcon, { backgroundColor: withAlpha(colors.green, 0.15) }]}>
-                <MessageCircle size={16} color={colors.green} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>
-                  {group.name}
-                </Text>
-                <Text style={{ color: colors.textMuted, fontSize: 12 }}>{group.blurb}</Text>
-              </View>
-              <Text style={{ color: colors.green, fontWeight: '800', fontSize: 13 }}>Join</Text>
-            </Touchable>
-          ))}
-        </View>
-      </Sheet>
+      <CommunityGroupSheet {...community} />
 
       <UniversityConfirmation />
 
@@ -1636,37 +1515,9 @@ const styles = StyleSheet.create({
   quickArrow: {
     marginTop: 4,
   },
-  whatsapp: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+  communityBlock: {
+    gap: 10,
     marginBottom: 20,
-  },
-  whatsappIcon: {
-    height: 32,
-    width: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  whatsappBody: {
-    flex: 1,
-  },
-  whatsappTitle: {
-    ...typeScale.callout,
-    fontWeight: '600',
-  },
-  whatsappSub: {
-    ...typeScale.caption,
-    marginTop: 2,
-  },
-  whatsappJoin: {
-    fontSize: 12,
-    fontWeight: '700',
   },
   sectionHeader: {
     flexDirection: 'row',

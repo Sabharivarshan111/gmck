@@ -23,7 +23,7 @@
     "Add an entry the moment you are stopped by something, not at the end of the session.",
     "Set status to 'cleared' rather than deleting: a blocker that vanishes gets rediscovered."
   ],
-  "updated": "2026-10-10",
+  "updated": "2026-12-31",
   "blockers": [
     {
       "id": "supabase-route",
@@ -171,6 +171,19 @@
       "remedy": "After the reported 24-hour quota interval, deploy the current main including e2cc0289b403959d86d1eed732665458476c5b06 to orbitmbbs production, preserving later concurrent PG work. Team team_vRtZ6J1kJKujJsNgK3AcXmTj / project prj_NJgXie5Ni1SjwT9xcWuRSliJNxq4. Verify head skeletal/muscular groups and exact gingiva/levator metadata; capture updated mobile sheet.",
       "since": "2026-10-10",
       "source": "docs/simulator-one-hand-audit-2026-10-10.md; Vercel 402 response at approximately 12:52 UTC",
+      "clearsWhen": {
+        "kind": "manual"
+      },
+      "status": "blocked"
+    },
+    {
+      "id": "orbit-study-public-launch",
+      "what": "ORBIT Study candidate exists with closed server switch. Public rooms and actual video are not released.",
+      "blockedOn": "Independent audit's account/privacy remediation, invite cohort/age and conduct review, moderator ownership, native/web/load acceptance; actual video requires an SFU with server-enforced cutoffs and safety review.",
+      "owner": "ORBIT owner and engineering reviewer",
+      "remedy": "Review docs/ORBIT_STUDY_PILOT.md, complete separate remediation and acceptance tests, then explicitly approve closed pilot activation. Keep media disabled.",
+      "since": "2026-12-31",
+      "source": "docs/ORBIT_STUDY_PILOT.md",
       "clearsWhen": {
         "kind": "manual"
       },

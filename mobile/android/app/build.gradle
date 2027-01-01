@@ -108,10 +108,10 @@ android {
         applicationId "com.aistudio.mbbsqbank.aycxvd"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Version 38: restore handwritten notes for essay and short-note triple taps.
-        // Requested by the owner on 2026-11-11; scripts/version-check.mjs pins the same code.
-        versionCode 38
-        versionName "0.0.0.38"
+        // Version 39 adds optional Android arcade packs.
+        // Requested by the owner, scripts/version-check.mjs pins the same code.
+        versionCode 39
+        versionName "0.0.0.39"
 
         // Deep-link / OAuth callback scheme, consumed by the intent-filter in
         // AndroidManifest.xml. Added with an indexed put rather than assigning
@@ -316,6 +316,7 @@ dependencies {
     implementation 'com.android.billingclient:billing:9.1.0'
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    implementation("com.google.android.play:asset-delivery:2.3.0")
 
     /*
      * Zstandard, for reading Anki packages.
@@ -400,3 +401,12 @@ tasks.named("preBuild").configure {
     }
 }
 
+
+ // Play distributes the selected packs. Standalone APKs include them for sideload testing.
+def arcadePacks = ['orbitcore', 'orbitpulse', 'orbitnight', 'orbitnet', 'orbitblood', 'orbitlinks', 'orbitwars', 'orbitdive', 'orbitguard', 'orbitclover', 'orbitengine']
+def playBundle = gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }
+if (playBundle) {
+    android.assetPacks = arcadePacks.collect { ":" + it }.toSet()
+} else {
+    arcadePacks.each { android.sourceSets.main.assets.srcDir(rootProject.file(it + "/src/main/assets")) }
+}

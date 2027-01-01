@@ -1,0 +1,5 @@
+apply plugin: 'com.android.asset-pack'
+assetPack {
+    packName = 'orbitwars'
+    dynamicDelivery { deliveryType = 'on-demand' }
+}

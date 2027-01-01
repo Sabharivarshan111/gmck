@@ -15,6 +15,7 @@ import {
   Sparkles,
   Timer as TimerIcon,
   TrendingUp,
+  Users,
 } from 'lucide-react-native';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
@@ -69,6 +70,7 @@ export function HomeMenuSheet({
   onSettings,
   onThemes,
   onCommunity,
+  onStudyRooms,
   adFreeUntil,
   onRemoveAds,
 }: {
@@ -81,6 +83,7 @@ export function HomeMenuSheet({
   onSettings: () => void;
   onThemes: () => void;
   onCommunity: () => void;
+  onStudyRooms: () => void;
   /** ISO date the ad-free period ends, or null when there is none. */
   adFreeUntil: string | null;
   onRemoveAds: () => void;
@@ -140,6 +143,13 @@ export function HomeMenuSheet({
       {
         title: 'YOUR WORK',
         items: [
+          {
+            key: 'study-rooms',
+            icon: <Users size={18} color={colors.text} />,
+            label: 'Study rooms',
+            hint: 'Quiet accountability with other students',
+            onPress: run(onStudyRooms),
+          },
           {
             key: 'timer',
             icon: <TimerIcon size={18} color={colors.text} />,
