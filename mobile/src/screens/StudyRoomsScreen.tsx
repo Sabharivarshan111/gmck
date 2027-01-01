@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Keyboard, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { BookOpen, Clock3, GraduationCap, ShieldCheck, Users, VideoOff } from 'lucide-react-native';
@@ -11,11 +11,11 @@ import { signInWithGoogle } from '@/lib/googleAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 
 type RoomId = 'pomodoro' | 'deep' | 'library' | 'exam';
-type Session = { token: string; room: RoomId; endsAt: string; duration: number };
+type Session = { token: string; room: RoomId; endsAt: string; duration: number; lastSeenAt?: string; joinedAt?: string };
 type Peer = { token: string; name: string };
 type Snapshot = {
   enabled: boolean; acceptedConduct?: boolean; suspended: boolean; serverNow: string; message: string | null;
-  trialEndsAt: string | null; accessUntil: string | null; premium: boolean;
+  trialEndsAt: string | null; accessUntil: string | null; premium: boolean; nextJoinAt?: string | null;
   xp: number; coins: number; focusMinutes: number; streak: number; minutesToday: number;
   rooms: { id: RoomId; count: number; capacity: number }[];
   session: Session | null; peers: Peer[]; videoEnabled: false; maxVideoMinutes: 0;
@@ -40,6 +40,8 @@ export default function StudyRoomsScreen() {
   const { isAdmin } = useIsAdmin();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [busy, setBusy] = useState(false);
+  const [joining, setJoining] = useState<RoomId | null>(null);
+  const [focused, setFocused] = useState(false);
   const [notice, setNotice] = useState('');
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [goal, setGoal] = useState('');
@@ -57,9 +59,17 @@ export default function StudyRoomsScreen() {
   const epoch = useRef(0);
   const rateUntil = useRef({ state: 0, action: 0, global: 0 });
   const lastStateAt = useRef(0);
+  const heartbeatAt = useRef(0);
+  const refreshAfter = useRef(false);
+  const scrollRef = useRef<ScrollView>(null);
 
-  const act = useCallback(async (action: string, opts: { room?: RoomId; target?: string; reason?: string } = {}) => {
-    if (pending.current || !active.current) return;
+  const act = useCallback(async (action: string, opts: { room?: RoomId; target?: string; reason?: string } = {}): Promise<void> => {
+    if (!active.current) return;
+    if (pending.current) {
+      if (action === 'state') refreshAfter.current = true;
+      else if (action !== 'heartbeat') setNotice('Room is syncing. Please try again in a moment.');
+      return;
+    }
     const kind = action === 'state' ? 'state' : 'action';
     const requestedAt = Date.now();
     if (requestedAt < Math.max(rateUntil.current[kind], rateUntil.current.global)) return;
@@ -68,7 +78,8 @@ export default function StudyRoomsScreen() {
     pending.current = true;
     const generation = epoch.current;
     const session = current.current?.session;
-    if (action !== 'heartbeat') setBusy(true);
+    setBusy(true);
+    if (action === 'join') setJoining(opts.room ?? null);
     try {
       const { data: auth } = await supabase.auth.getSession();
       const uid = auth.session?.user.id;
@@ -90,10 +101,10 @@ export default function StudyRoomsScreen() {
       });
       if (error) throw error;
       if (!active.current || epoch.current !== generation) {
-        // A join may complete after navigation away. Release only that session.
-        if (action === 'join' && data?.session?.token &&
-            (await supabase.auth.getSession()).data.session?.user.id === uid)
-          await supabase.rpc('orbit_study_action', { p_action: 'leave', p_session: data.session.token });
+        // Navigation or a transient focus change must not end a room.
+        // The server releases unused seats after 95 seconds; re-entry fetches
+        // the authoritative session, never replays a join or automatic leave.
+        if (active.current) refreshAfter.current = true;
         return;
       }
       if (data?.error) {
@@ -114,46 +125,75 @@ export default function StudyRoomsScreen() {
       const next = data as Snapshot;
       clockOffset.current = Date.parse(next.serverNow) - Date.now();
       setNow(Date.now() + clockOffset.current);
+      const previousToken = current.current?.session?.token;
+      if (next.session) {
+        const last = Date.parse(next.session.lastSeenAt ?? '');
+        if (Number.isFinite(last)) heartbeatAt.current = Math.max(Date.now() + 5000, last - clockOffset.current + 55_000);
+        else if (next.session.token !== previousToken || action === 'heartbeat') heartbeatAt.current = Date.now() + 55_000;
+      } else {
+        heartbeatAt.current = 0;
+        if (previousToken) { setGoal(''); setReport(null); }
+      }
       current.current = next;
       setSnapshot(next);
       setNeedsSignIn(false);
       if (action !== 'heartbeat' || next.message) setNotice(next.message ?? '');
+      else setNotice(previous => /^(Could not connect|Room action limit|Study rooms are busy|Room is syncing)/.test(previous) ? '' : previous);
     } catch {
       if (active.current && epoch.current === generation) setNotice('Could not connect to study rooms. Your rewards and timer are stored on the server. Try again.');
     } finally {
       pending.current = false;
-      if (active.current) setBusy(false);
+      if (active.current) {
+        setBusy(false); setJoining(null);
+        if (refreshAfter.current) {
+          refreshAfter.current = false;
+          // Run outside the current request so a focus change during join
+          // always gets a fresh server snapshot.
+          void act('state');
+        }
+      } else refreshAfter.current = false;
     }
   }, []);
 
   useFocusEffect(useCallback(() => {
     active.current = true;
+    setFocused(true);
     epoch.current += 1;
+    setSnapshot(null); current.current = null; setNotice(''); setJoining(null);
+    if (!pending.current) setBusy(false);
     void act('state');
     const auth = supabase.auth.onAuthStateChange((_event, session) => {
       if (owner.current && owner.current !== session?.user.id) {
-        epoch.current += 1; current.current = null; rateUntil.current = { state: 0, action: 0, global: 0 }; lastStateAt.current = 0; setSnapshot(null); setGoal(''); setReport(null); setConsent(false); setNotice('Account changed. Refresh rooms.');
+        epoch.current += 1; current.current = null; owner.current = session?.user.id ?? null;
+        rateUntil.current = { state: 0, action: 0, global: 0 }; lastStateAt.current = 0; heartbeatAt.current = 0;
+        setSnapshot(null); setGoal(''); setReport(null); setConsent(false); setNotice('Account changed. Connecting to rooms…');
+        // Supabase auth listeners must not invoke auth methods synchronously.
+        setTimeout(() => { if (active.current) void act('state'); },0);
       }
     });
     const tick = setInterval(() => setNow(Date.now() + clockOffset.current), 1000);
-    // No lobby polling, no Realtime subscriptions, and only one in-flight call.
+    // Local due-time scheduler only; no lobby polling or Realtime. A joined
+    // session gets its heartbeat from server lastSeenAt, NOT screen entry.
     const heartbeat = setInterval(() => {
-      if (AppState.currentState === 'active' && current.current?.session) void act('heartbeat');
-    }, 60_000);
+      const t=Date.now();
+      if (AppState.currentState === 'active' && current.current?.session &&
+          t >= heartbeatAt.current && !pending.current &&
+          t >= Math.max(rateUntil.current.action,rateUntil.current.global)) {
+        heartbeatAt.current=t+10_000; // bounded retry on a transient failure
+        void act('heartbeat');
+      }
+    }, 5000);
     const app = AppState.addEventListener('change', state => {
       if (state === 'active') void act('state');
     });
     return () => {
       active.current = false;
+      setFocused(false);
       epoch.current += 1;
       clearInterval(tick); clearInterval(heartbeat); app.remove(); auth.data.subscription.unsubscribe();
-      const token = current.current?.session?.token;
-      const uid = owner.current;
-      current.current = null;
-      // If the network is gone, the server evicts after 95 seconds regardless.
-      if (token && uid) void supabase.auth.getSession().then(({ data }) => {
-        if (data.session?.user.id === uid) return supabase.rpc('orbit_study_action', { p_action: 'leave', p_session: token });
-      });
+      current.current = null; refreshAfter.current = false;
+      // Only an explicit Leave ends a room immediately. Background/tab changes
+      // stop heartbeats and the server frees the seat within 95 seconds.
     };
   }, [act]));
 
@@ -172,6 +212,11 @@ export default function StudyRoomsScreen() {
   const actionWait = secondsUntil(Math.max(rateUntil.current.action, rateUntil.current.global));
   const rateWait = secondsUntil(Math.max(rateUntil.current.state, rateUntil.current.action, rateUntil.current.global));
   const session = snapshot?.session;
+  const sessionToken = session?.token;
+  const joinWait = snapshot?.nextJoinAt ? (Math.max(0, Math.ceil((Date.parse(snapshot.nextJoinAt) - now) / 1000)) || 0) : 0;
+  useEffect(() => {
+    if (focused && sessionToken) scrollRef.current?.scrollTo({y:0,animated:false});
+  }, [focused,sessionToken]);
   const canJoin = !!snapshot?.enabled && !!snapshot.acceptedConduct && !snapshot.suspended && !!snapshot.accessUntil && Date.parse(snapshot.accessUntil) > now;
   const remaining = session ? Date.parse(session.endsAt) - now : 0;
 
@@ -191,8 +236,8 @@ export default function StudyRoomsScreen() {
   };
 
   return <KeyboardSafe style={{ backgroundColor: colors.background }}>
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-    <View style={[styles.hero, panel]}>
+    <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    {!session && <View style={[styles.hero, panel]}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
         <Text style={{ color: colors.emerald, fontSize: 12, fontWeight: '800' }}>ORBIT STUDY</Text>
         <ShieldCheck size={22} color={colors.emerald} />
@@ -213,12 +258,12 @@ export default function StudyRoomsScreen() {
         {button('Accept and continue', () => { void act('accept'); },true,busy || !consent || actionWait > 0)}
       </View> : snapshot.enabled && !snapshot.suspended && !snapshot.trialEndsAt && !snapshot.premium ? button('Start 3-day trial', () => { void act('trial'); }, true, busy || actionWait > 0) :
         !canJoin ? <Text style={muted}>{snapshot.suspended ? 'Room access suspended.' : !snapshot.enabled ? 'Study rooms are temporarily unavailable.' : 'Access requires ORBIT Premium after your trial.'}</Text> : null}
-    </View>
+    </View>}
     {(!!notice || rateWait > 0) && <View style={[styles.panel, panel]}>
       {!!notice && <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{notice}</Text>}
       {rateWait > 0 && <Text style={muted}>Try again in {rateWait}s. {stateWait > 0 && actionWait === 0 ? 'Room actions remain available.' : 'Your trial and focus record are safe.'}</Text>}
     </View>}
-    {snapshot && <View style={[styles.panel, panel]}>
+    {snapshot && !session && <View style={[styles.panel, panel]}>
       <Text style={[title, { fontSize: 17 }]}>Your focus record</Text>
       <View style={styles.stats}>
         {[['XP', snapshot.xp], ['Coins', snapshot.coins], ['Streak', snapshot.streak + 'd'], ['Focus', snapshot.focusMinutes + 'm']].map(([label,value]) =>
@@ -227,9 +272,10 @@ export default function StudyRoomsScreen() {
       <Text style={muted}>{snapshot.minutesToday}/240 check-in-confirmed session minutes today. Take regular breaks; rewards are capped.</Text>
     </View>}
     {session ? <View style={[styles.panel, panel]}>
-      <Text style={[title, {fontSize:20}]}>{ROOMS.find(r => r.id === session.room)?.name}</Text>
+      <Text style={{color:colors.emerald,fontWeight:'800'}}>YOU ARE IN THE ROOM</Text>
+      <Text style={[title, {fontSize:23}]}>{ROOMS.find(r => r.id === session.room)?.name}</Text>
       <Text style={[title, styles.timer]}>{countdown(remaining)}</Text>
-      <Text style={muted}>{remaining > 0 ? 'Keep this screen open. Your timer will check in once per minute.' : 'Confirm your completed focus session, then take a break.'}</Text>
+      <Text style={muted}>{remaining > 0 ? 'Your focus timer is running. Brief navigation changes will not end the room; return within 95 seconds to keep your session active.' : 'Confirm your completed focus session, then take a break.'}</Text>
       <TextInput maxLength={120} value={goal} onChangeText={setGoal} placeholder="Private goal for this session" placeholderTextColor={colors.textMuted}
         accessibilityLabel="Private study goal" style={[styles.input,{color:colors.text,borderColor:colors.border}]} />
       {remaining <= 0 && button('Complete focus & claim rewards', () => { Keyboard.dismiss(); void act('checkin'); }, true, busy || actionWait > 0)}
@@ -252,12 +298,13 @@ export default function StudyRoomsScreen() {
         <Text style={[title,{fontSize:22}]}>Choose your room</Text>
         {button(stateWait ? `Refresh in ${stateWait}s` : 'Refresh', () => { void act('state'); }, false, busy || stateWait > 0)}
       </View>
+      {canJoin && joinWait > 0 && <Text style={muted}>You can join another room in {joinWait}s.</Text>}
       {ROOMS.map(({id,name,detail,Icon}) => {
         const count = snapshot?.rooms.find(r => r.id === id);
         return <View key={id} style={[styles.panel,panel]}>
           <View style={styles.row}><Icon size={24} color={colors.emerald}/><View style={{flex:1}}><Text style={[title,{fontSize:18}]}>{name}</Text><Text style={muted}>{detail}</Text></View>
             <Text style={{color:colors.textMuted}}>{count ? count.count + '/' + count.capacity : '—'}</Text></View>
-          {button(count && count.count >= count.capacity ? 'Room full' : 'Join room', () => { void act('join',{room:id}); }, true, busy || actionWait > 0 || !canJoin || !count || count.count >= count.capacity)}
+          {button(joining === id ? 'Joining…' : canJoin && joinWait > 0 ? `Join in ${joinWait}s` : count && count.count >= count.capacity ? 'Room full' : 'Join room', () => { void act('join',{room:id}); }, true, busy || actionWait > 0 || joinWait > 0 || !canJoin || !count || count.count >= count.capacity)}
         </View>;
       })}
     </>}
