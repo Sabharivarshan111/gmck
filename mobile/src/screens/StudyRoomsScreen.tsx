@@ -61,7 +61,7 @@ export default function StudyRoomsScreen() {
   const lastStateAt = useRef(0);
   const heartbeatAt = useRef(0);
   const refreshAfter = useRef(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const act = useCallback(async (action: string, opts: { room?: RoomId; target?: string; reason?: string } = {}): Promise<void> => {
     if (!active.current) return;
