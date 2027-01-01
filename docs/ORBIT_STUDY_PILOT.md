@@ -148,3 +148,7 @@ Rollback-only SQL tests cover no invitation, fresh consent, Google+email
 linked accounts, rejection of password sessions, revocation, room capacity,
 rewards and global active-session reserve. Browser acceptance uses intercepted
 fixture requests; actual device and user OAuth testing remain distinct.
+
+
+### 2027-01-01 — Study room join/session reliability
+Live migration 20270101032008_orbit_study_session_reliability applied after rollback-only assertions and re-tested against the applied function. A normal Google OAuth user can join, re-read the active session, retry a same-room join idempotently, heartbeat after 40 seconds (older clients), leave and rejoin after cooldown; early duplicate heartbeats earn nothing, and idle expiry remains 95 seconds. Zero test users persisted; anon execute denied, authenticated execute allowed. Shared screen schedules heartbeats using server lastSeenAt (55s target, 5s local scheduler without lobby RPCs), does not send leave on navigation/late responses, restores authoritative session after returning, places the active timer at the top, and displays server join cooldown. No invitations introduced, no account-specific overrides, no changes to capacity, total request budgets, reward cap, existing subscriptions, billing, video or moderation controls. Browser regression exercises resume, heartbeat, explicit leave and cooldown using isolated mock requests. Native hardware/Play rollout remain separate.

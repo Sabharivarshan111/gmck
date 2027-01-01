@@ -35,6 +35,7 @@ let snap = { enabled:true, acceptedConduct:false, suspended:false, message:null,
   accessUntil:null,premium:false,xp:0,coins:0,focusMinutes:0,streak:0,minutesToday:0,rooms:[],session:null,peers:[],videoEnabled:false,maxVideoMinutes:0 };
 const calls = [];
 let rateLimitNextState = false;
+let joinCount = 0;
 const fixturePeers = [{ token:'00000000-0000-4000-8000-000000000094',name:'Student TEST1' },
   { token:'00000000-0000-4000-8000-000000000095',name:'Student TEST2' }];
 const context = await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
@@ -62,8 +63,9 @@ await context.route('**/*',async route=>{
     if(body.p_action==='accept'){snap.acceptedConduct=true;}
     if(body.p_action==='trial'){snap.trialEndsAt=new Date(Date.now()+72*3600000).toISOString();snap.accessUntil=snap.trialEndsAt;snap.rooms=rooms;}
     if(body.p_action==='join'){
-      snap.session={token:'00000000-0000-4000-8000-000000000096',room:body.p_room,endsAt:new Date(Date.now()+16000).toISOString(),duration:25};
-      snap.peers=fixturePeers.slice();
+      joinCount++;
+      snap.session={joinedAt:new Date().toISOString(),lastSeenAt:new Date(Date.now()-(joinCount === 2 ? 55000 : 0)).toISOString(),token:'00000000-0000-4000-8000-000000000096',room:body.p_room,endsAt:new Date(Date.now()+16000).toISOString(),duration:25};
+      snap.peers=fixturePeers.slice(); snap.message='Room joined. Your focus timer is running.';
     }
     if(body.p_action==='block'||body.p_action==='report'){
       snap.peers=snap.peers.filter(p=>p.token!==body.p_target);
@@ -72,7 +74,8 @@ await context.route('**/*',async route=>{
     if(body.p_action==='checkin'){
       snap.session=null;snap.peers=[];snap.focusMinutes=25;snap.xp=25;snap.coins=25;snap.minutesToday=25;snap.streak=1;snap.message='Focus session completed. Rewards added.';
     }
-    if(body.p_action==='leave'){snap.session=null;snap.peers=[];}
+    if(body.p_action==='heartbeat'){snap.session.lastSeenAt=new Date().toISOString();snap.message=null;}
+    if(body.p_action==='leave'){snap.session=null;snap.peers=[];snap.nextJoinAt=new Date(Date.now()+3000).toISOString();snap.message='You left the room.';}
     return fulfill({...snap,serverNow:new Date().toISOString()});
   }
   // Unrelated app hydration is isolated too. Never send a fixture token outside.
@@ -140,7 +143,15 @@ try {
   await page.getByLabel('Join room',{exact:true}).first().waitFor();
   await page.getByText(/Trial remaining:/).waitFor();
   await page.screenshot({path:path.join(out,'study-rooms-lobby.png'),fullPage:true});
-  await page.getByLabel('Join room',{exact:true}).first().click();
+  await page.getByLabel('Join room',{exact:true}).last().click();
+  await page.getByText('YOU ARE IN THE ROOM',{exact:true}).waitFor();
+  assert.equal(calls.filter(c=>c.p_action==='join').at(-1).p_room,'exam');
+  const beforeLeaves=calls.filter(c=>c.p_action==='leave').length;
+  await homeTab.click();
+  await homeStudy.waitFor();
+  await homeStudy.click();
+  await page.getByText('YOU ARE IN THE ROOM',{exact:true}).waitFor();
+  assert.equal(calls.filter(c=>c.p_action==='leave').length,beforeLeaves,'Navigation must not send an automatic leave');
   const goal=page.getByLabel('Private study goal',{exact:true});
   await goal.waitFor(); await goal.fill('Fixture only — revise anatomy');
   await page.screenshot({path:path.join(out,'study-rooms-session.png'),fullPage:true});
@@ -168,6 +179,16 @@ try {
   await page.waitForTimeout(500);
   assert.equal(calls.length,beforeCooldown,'Cooldown must not cause automatic retry spam');
   await page.getByLabel('Refresh',{exact:true}).waitFor({timeout:10000});
+  const dueHeartbeat=page.waitForRequest(req=>req.url().includes('/rpc/orbit_study_action') && req.method()==='POST' && req.postDataJSON().p_action==='heartbeat',{timeout:15000});
+  await page.getByLabel('Join room',{exact:true}).first().click();
+  await page.getByText('YOU ARE IN THE ROOM',{exact:true}).waitFor();
+  await dueHeartbeat;
+  assert(calls.some(c=>c.p_action==='heartbeat' && c.p_session),'The heartbeat must use the server session token');
+  await page.getByLabel('Leave room',{exact:true}).click();
+  await page.getByText('You left the room.',{exact:true}).waitFor();
+  const joinCooling=page.getByLabel(/^Join in \d+s$/).first();
+  assert.equal(await joinCooling.getAttribute('aria-disabled'),'true');
+  await page.getByLabel('Join room',{exact:true}).first().waitFor({timeout:10000});
   // Real UI must fail closed when a paused snapshot is returned by the server.
   snap={...snap,enabled:false,acceptedConduct:false,accessUntil:null,rooms:[],session:null,peers:[],message:'Study rooms are temporarily unavailable.'};
   await page.getByLabel('Refresh',{exact:true}).click();
