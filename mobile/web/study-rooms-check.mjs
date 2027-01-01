@@ -182,8 +182,8 @@ try {
   const dueHeartbeat=page.waitForRequest(req=>req.url().includes('/rpc/orbit_study_action') && req.method()==='POST' && req.postDataJSON().p_action==='heartbeat',{timeout:15000});
   await page.getByLabel('Join room',{exact:true}).first().click();
   await page.getByText('YOU ARE IN THE ROOM',{exact:true}).waitFor();
-  await dueHeartbeat;
-  assert(calls.some(c=>c.p_action==='heartbeat' && c.p_session),'The heartbeat must use the server session token');
+  const heartbeatRequest=await dueHeartbeat;
+  assert.equal(heartbeatRequest.postDataJSON().p_session,'00000000-0000-4000-8000-000000000096','The heartbeat must use the server session token');
   await page.getByLabel('Leave room',{exact:true}).click();
   await page.getByText('You left the room.',{exact:true}).waitFor();
   const joinCooling=page.getByLabel(/^Join in \d+s$/).first();
